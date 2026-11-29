@@ -42,8 +42,8 @@
   - **Why:** The contract signer returned an invalid value (not EIP1271_MAGIC_VALUE) during signature validation.
   - **How to debug/solve:** Check that the contract signer implements EIP-1271 and returns the correct value.
 - `GS025`: Hash has not been approved
-  - **Why:** The transaction hash was not approved by the required number of owners, or the hash was calculated with an unexpected nonce.
-  - **How to debug/solve:** Ensure the owner called the Safe directly or previously approved the hash (with `approveHash`). Also, check that the correct Safe transaction hash is calculated (i.e., the expected nonce is used).
+  - **Why:** The transaction hash was not approved by the required number of owners, or the hash was calculated with an unexpected nonce. Since the approved hash signature can be bound to a hash, this error is also raised when its second 32-byte word (`s`) is non-zero and differs from the hash being validated.
+  - **How to debug/solve:** Ensure the owner called the Safe directly or previously approved the hash (with `approveHash`). Also, check that the correct Safe transaction hash is calculated (i.e., the expected nonce is used), and that the second word of the approved hash signature is either zero or equal to that hash.
 - `GS026`: Invalid owner provided
   - **Why:** An invalid or duplicate owner was found in the signatures array, or the hash was calculated with a different nonce than expected.
   - **How to debug/solve:** Ensure each owner is unique and valid, the signatures are sorted by owner, and the correct nonce is used for the transaction hash.
