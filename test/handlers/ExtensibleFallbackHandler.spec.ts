@@ -715,6 +715,12 @@ describe("ExtensibleFallbackHandler", () => {
                 expect(await validator.supportsInterface.staticCall("0x01ffc9a7")).to.be.true;
             });
 
+            it("should return true for ISafe", async () => {
+                const { validator } = await setupTests();
+                // `type(ISafe).interfaceId`
+                expect(await validator.supportsInterface.staticCall("0xb67d8730")).to.be.true;
+            });
+
             it("should use less than 30.000 gas", async () => {
                 const { validator, erc165Bencher } = await setupTests();
 

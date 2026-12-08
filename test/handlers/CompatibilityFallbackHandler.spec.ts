@@ -48,6 +48,14 @@ describe("CompatibilityFallbackHandler", () => {
         };
     });
 
+    describe("ERC165", () => {
+        it("should report ISafe interface support for the Safe", async () => {
+            const { validator } = await setupTests();
+            // `type(ISafe).interfaceId`
+            expect(await validator.supportsInterface.staticCall("0xb67d8730")).to.be.true;
+        });
+    });
+
     describe("ERC1155", () => {
         it("to handle onERC1155Received", async () => {
             const { handler, safe } = await setupTests();

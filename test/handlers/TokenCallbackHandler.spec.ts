@@ -137,6 +137,12 @@ describe("TokenCallbackHandler", () => {
             await expect(await handler.supportsInterface.staticCall("0x01ffc9a7")).to.be.eq(true);
         });
 
+        it("should support ISafe interface", async () => {
+            const { handler } = await setupTests();
+            // `type(ISafe).interfaceId`
+            await expect(await handler.supportsInterface.staticCall("0xb67d8730")).to.be.eq(true);
+        });
+
         it("should not support random interface", async () => {
             const { handler } = await setupTests();
             await expect(await handler.supportsInterface.staticCall("0xbaddad42")).to.be.eq(false);

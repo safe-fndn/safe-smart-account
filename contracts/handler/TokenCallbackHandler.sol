@@ -5,6 +5,7 @@ import {ERC1155TokenReceiver} from "../interfaces/ERC1155TokenReceiver.sol";
 import {ERC721TokenReceiver} from "../interfaces/ERC721TokenReceiver.sol";
 import {ERC777TokensRecipient} from "../interfaces/ERC777TokensRecipient.sol";
 import {IERC165} from "../interfaces/IERC165.sol";
+import {ISafe} from "../interfaces/ISafe.sol";
 import {HandlerContext} from "./HandlerContext.sol";
 
 /**
@@ -56,11 +57,17 @@ contract TokenCallbackHandler is HandlerContext, ERC1155TokenReceiver, ERC777Tok
 
     /**
      * @inheritdoc IERC165
+     * @dev Additionally reports support for the {ISafe} interface, so that a Safe using this fallback handler can be
+     *      detected with ERC-165. This is best effort only: the fallback handler cannot know whether the account it
+     *      handles calls for actually implements {ISafe}, and makes no such guarantee. In particular, it does not
+     *      prove that an account is a Safe, as any contract can use this fallback handler or claim to support the
+     *      interface.
      */
     function supportsInterface(bytes4 interfaceId) external view virtual override returns (bool) {
         return
             interfaceId == type(ERC1155TokenReceiver).interfaceId ||
             interfaceId == type(ERC721TokenReceiver).interfaceId ||
-            interfaceId == type(IERC165).interfaceId;
+            interfaceId == type(IERC165).interfaceId ||
+            interfaceId == type(ISafe).interfaceId;
     }
 }
