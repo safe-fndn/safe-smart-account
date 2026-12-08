@@ -85,6 +85,8 @@ interface ISafe is INativeCurrencyPaymentFallback, IModuleManager, IGuardManager
      *      - if the contract at `to` address has code or not
      *      - if the `gasToken` is a contract or not
      *      It is the responsibility of the caller to perform such checks.
+     *      This method is not reentrant: it reverts if called while another `execTransaction` call on the same Safe is
+     *      being executed (for example, from the Safe transaction itself or from its transaction guard).
      * @param to Destination address of Safe transaction.
      * @param value Native token value of the Safe transaction.
      * @param data Data payload of the Safe transaction.

@@ -6,6 +6,7 @@ import {ITransactionGuard, GuardManager} from "./base/GuardManager.sol";
 import {ModuleManager} from "./base/ModuleManager.sol";
 import {OwnerManager} from "./base/OwnerManager.sol";
 import {NativeCurrencyPaymentFallback} from "./common/NativeCurrencyPaymentFallback.sol";
+import {ReentrancyGuard} from "./common/ReentrancyGuard.sol";
 import {SecuredSignatureValidator} from "./common/SecuredSignatureValidator.sol";
 import {SecuredTokenTransfer} from "./common/SecuredTokenTransfer.sol";
 import {SignatureDecoder} from "./common/SignatureDecoder.sol";
@@ -46,6 +47,7 @@ contract Safe is
     SecuredSignatureValidator,
     FallbackManager,
     StorageAccessible,
+    ReentrancyGuard,
     ISafe
 {
     using SafeMath for uint256;
@@ -120,6 +122,8 @@ contract Safe is
 
         // `setupOwners` checks if the `threshold` is already set, therefore preventing this method from being called more than once.
         setupOwners(_owners, _threshold);
+        // Initialize the reentrancy guard status, so that the first transaction does not pay for setting a zero storage slot.
+        setupReentrancyGuard();
         if (fallbackHandler != address(0)) internalSetFallbackHandler(fallbackHandler);
         // As `setupOwners` can only be called if the contract has not been initialized, we don't need a check for `setupModules`.
         setupModules(to, data);
@@ -145,7 +149,7 @@ contract Safe is
         address gasToken,
         address payable refundReceiver,
         bytes memory signatures
-    ) external payable override returns (bool success) {
+    ) external payable override nonReentrant returns (bool success) {
         onBeforeExecTransaction(to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, signatures);
         bytes32 txHash;
         // Use scope here to limit variable lifetime and prevent "stack too deep" errors.

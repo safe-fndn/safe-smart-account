@@ -71,3 +71,9 @@ bytes32 constant GUARD_STORAGE_SLOT = 0x4a204f620c8c5ccdca3fd54d003badd85ba50043
  *      Precomputed value of: `keccak256("module_manager.module_guard.address")`.
  */
 bytes32 constant MODULE_GUARD_STORAGE_SLOT = 0xb104e0b93118902c651344349b610029d694cfdec91c589c91ebafbcd0289947;
+
+/**
+ * @dev The storage slot used for storing the status of the reentrancy guard.
+ *      Precomputed value of: `keccak256("safe.reentrancy_guard.status")`.
+ */
+bytes32 constant REENTRANCY_GUARD_STORAGE_SLOT = 0xaa10bfbbd06cc053000c3938dbebc06ee0e4bf37d113b8d9d139b47e105553e9;

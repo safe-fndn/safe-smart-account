@@ -30,6 +30,16 @@ Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
 `TokenCallbackHandler` (and therefore `CompatibilityFallbackHandler`) and `ExtensibleFallbackHandler` now return `true` from `supportsInterface` for `type(ISafe).interfaceId` (`0xb67d8730`). Since the Safe forwards `supportsInterface` calls to its fallback handler, this makes it possible to detect Safes using one of these handlers with ERC-165. This is best effort only: the fallback handlers cannot know whether the account they handle calls for actually implements `ISafe`, and make no such guarantee. In particular, it does not prove that an account is a Safe, as any contract can use these fallback handlers or claim to support the interface. Note also that the interface ID is computed only from the functions declared in `ISafe` itself, excluding inherited interfaces.
 
+#### Prevent reentrancy into `execTransaction`
+
+Issue: [#1021](https://github.com/safe-fndn/safe-smart-account/issues/1021)
+
+It was possible to call `execTransaction` while another `execTransaction` call on the same Safe was being executed, for example from the Safe transaction itself or from the transaction guard. Such nested transactions could be used to get around transaction guard logic. `execTransaction` now reverts with a `GS014` error when reentered. The reentrancy status is kept in a dedicated storage slot (`keccak256("safe.reentrancy_guard.status")`), as the contracts are compiled for EVM versions without transient storage. It is initialized in `setup`, so that the first transaction of a Safe does not pay for setting a zero storage slot, and its gas costs are predictable. A zero status is also considered "not entered", so that Safes upgraded from older versions (which never ran the new `setup`) are supported without any special migration logic; their first transaction pays for setting the zero storage slot. Module transactions (`execTransactionFromModule` and `execTransactionFromModuleReturnData`) are not affected, and can still be executed during an `execTransaction` call.
+
+The `ReentrancyTransactionGuard` example guard was removed, as it is no longer needed.
+
+**Breaking change**: Safe transactions that call `execTransaction` on the same Safe, for example a `MultiSend` batch of pre-signed Safe transactions, now revert. Execute such transactions one after the other instead, or batch their calls in a single Safe transaction.
+
 # Version 1.5.0
 
 ## Compiler settings
