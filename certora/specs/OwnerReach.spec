@@ -246,6 +246,8 @@ invariant count_correct()
     forall address X. ghostSuccCount(X) == count_expected(X)
     {
         preserved {
+            // Not needed for soundness, but it makes the proof for `swapOwner` much faster (which otherwise times out).
+            requireInvariant reachCount();
             requireInvariant reach_invariant();
             requireInvariant reach_null();
             requireInvariant inListReachable();
