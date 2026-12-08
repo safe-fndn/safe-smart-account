@@ -3,7 +3,12 @@ import hre, { ethers } from "hardhat";
 import { Contract } from "ethers";
 import { deployContractFromSource, getFactory, getMock, getSafe, getSafeProxyRuntimeCode } from "../utils/setup";
 import { AddressZero } from "@ethersproject/constants";
-import { calculateChainSpecificProxyAddress, calculateProxyAddress } from "../../src/utils/proxies";
+import {
+    calculateChainSpecificProxyAddress,
+    calculateChainSpecificProxyAddressL2,
+    calculateProxyAddress,
+    calculateProxyAddressL2,
+} from "../../src/utils/proxies";
 import { chainId } from "./../utils/encoding";
 
 describe("ProxyFactory", () => {
@@ -192,7 +197,7 @@ describe("ProxyFactory", () => {
             const { factory, singleton } = await setupTests();
             const singletonAddress = await singleton.getAddress();
             const initCode = "0x";
-            const proxyAddress = await calculateProxyAddress(factory, singletonAddress, initCode, saltNonce);
+            const proxyAddress = await calculateProxyAddressL2(factory, singletonAddress, initCode, saltNonce);
             await expect(factory.createProxyWithNonceL2(singletonAddress, initCode, saltNonce))
                 .to.emit(factory, "ProxyCreation")
                 .withArgs(proxyAddress, singletonAddress)
@@ -213,7 +218,7 @@ describe("ProxyFactory", () => {
             const factoryAddress = await factory.getAddress();
 
             const initCode = singleton.interface.encodeFunctionData("init", []);
-            const proxyAddress = await calculateProxyAddress(factory, singletonAddress, initCode, saltNonce);
+            const proxyAddress = await calculateProxyAddressL2(factory, singletonAddress, initCode, saltNonce);
             await expect(factory.createProxyWithNonceL2(singletonAddress, initCode, saltNonce))
                 .to.emit(factory, "ProxyCreation")
                 .withArgs(proxyAddress, singletonAddress)
@@ -232,7 +237,7 @@ describe("ProxyFactory", () => {
             const singletonAddress = await singleton.getAddress();
 
             const initCode = singleton.interface.encodeFunctionData("init", []);
-            const proxyAddress = await calculateProxyAddress(factory, singletonAddress, initCode, saltNonce);
+            const proxyAddress = await calculateProxyAddressL2(factory, singletonAddress, initCode, saltNonce);
             await expect(factory.createProxyWithNonceL2(singletonAddress, initCode, saltNonce))
                 .to.emit(factory, "ProxyCreation")
                 .withArgs(proxyAddress, singletonAddress)
@@ -254,16 +259,31 @@ describe("ProxyFactory", () => {
     describe("createProxyWithNonce & createProxyWithNonceL2", () => {
         const saltNonce = 42;
 
-        it("should result in same proxy", async () => {
+        it("should result in different proxies", async () => {
             const { factory, singleton } = await setupTests();
             const singletonAddress = await singleton.getAddress();
 
             const initCode = singleton.interface.encodeFunctionData("init", []);
             const proxyAddress = await calculateProxyAddress(factory, singletonAddress, initCode, saltNonce);
+            const proxyAddressL2 = await calculateProxyAddressL2(factory, singletonAddress, initCode, saltNonce);
             const proxyAddressOnchain = await factory.createProxyWithNonce.staticCall(singletonAddress, initCode, saltNonce);
             const proxyAddressOnchainL2 = await factory.createProxyWithNonceL2.staticCall(singletonAddress, initCode, saltNonce);
             expect(proxyAddress).to.be.eq(proxyAddressOnchain);
-            expect(proxyAddress).to.be.eq(proxyAddressOnchainL2);
+            expect(proxyAddressL2).to.be.eq(proxyAddressOnchainL2);
+            expect(proxyAddress).to.not.be.eq(proxyAddressL2);
+        });
+
+        it("should not allow front-running an L2 deployment without emitting the L2 event", async () => {
+            const { factory, singleton } = await setupTests();
+            const singletonAddress = await singleton.getAddress();
+
+            const initCode = singleton.interface.encodeFunctionData("init", []);
+            await factory.createProxyWithNonce(singletonAddress, initCode, saltNonce).then((tx) => tx.wait());
+
+            const proxyAddressL2 = await calculateProxyAddressL2(factory, singletonAddress, initCode, saltNonce);
+            await expect(factory.createProxyWithNonceL2(singletonAddress, initCode, saltNonce))
+                .to.emit(factory, "ProxyCreationL2")
+                .withArgs(proxyAddressL2, singletonAddress, initCode, saltNonce);
         });
     });
 
@@ -369,7 +389,13 @@ describe("ProxyFactory", () => {
             const { factory, singleton } = await setupTests();
             const singletonAddress = await singleton.getAddress();
             const initCode = "0x";
-            const proxyAddress = await calculateChainSpecificProxyAddress(factory, singletonAddress, initCode, saltNonce, await chainId());
+            const proxyAddress = await calculateChainSpecificProxyAddressL2(
+                factory,
+                singletonAddress,
+                initCode,
+                saltNonce,
+                await chainId(),
+            );
             await expect(factory.createChainSpecificProxyWithNonceL2(singletonAddress, initCode, saltNonce))
                 .to.emit(factory, "ProxyCreation")
                 .withArgs(proxyAddress, singletonAddress)
@@ -388,7 +414,13 @@ describe("ProxyFactory", () => {
             const singletonAddress = await singleton.getAddress();
             const factoryAddress = await factory.getAddress();
             const initCode = singleton.interface.encodeFunctionData("init", []);
-            const proxyAddress = await calculateChainSpecificProxyAddress(factory, singletonAddress, initCode, saltNonce, await chainId());
+            const proxyAddress = await calculateChainSpecificProxyAddressL2(
+                factory,
+                singletonAddress,
+                initCode,
+                saltNonce,
+                await chainId(),
+            );
             await expect(factory.createChainSpecificProxyWithNonceL2(singletonAddress, initCode, saltNonce))
                 .to.emit(factory, "ProxyCreation")
                 .withArgs(proxyAddress, singletonAddress)
@@ -407,7 +439,13 @@ describe("ProxyFactory", () => {
             const singletonAddress = await singleton.getAddress();
             const provider = hre.ethers.provider;
             const initCode = singleton.interface.encodeFunctionData("init", []);
-            const proxyAddress = await calculateChainSpecificProxyAddress(factory, singletonAddress, initCode, saltNonce, await chainId());
+            const proxyAddress = await calculateChainSpecificProxyAddressL2(
+                factory,
+                singletonAddress,
+                initCode,
+                saltNonce,
+                await chainId(),
+            );
             expect(await provider.getCode(proxyAddress)).to.eq("0x");
 
             await factory.createChainSpecificProxyWithNonceL2(singletonAddress, initCode, saltNonce).then((tx) => tx.wait(1));
@@ -419,7 +457,13 @@ describe("ProxyFactory", () => {
             const { factory, singleton } = await setupTests();
             const singletonAddress = await singleton.getAddress();
             const initCode = singleton.interface.encodeFunctionData("init", []);
-            const proxyAddress = await calculateChainSpecificProxyAddress(factory, singletonAddress, initCode, saltNonce, await chainId());
+            const proxyAddress = await calculateChainSpecificProxyAddressL2(
+                factory,
+                singletonAddress,
+                initCode,
+                saltNonce,
+                await chainId(),
+            );
             await expect(factory.createChainSpecificProxyWithNonceL2(singletonAddress, initCode, saltNonce))
                 .to.emit(factory, "ProxyCreation")
                 .withArgs(proxyAddress, singletonAddress)
@@ -434,12 +478,19 @@ describe("ProxyFactory", () => {
     describe("createChainSpecificProxyWithNonce & createChainSpecificProxyWithNonceL2", () => {
         const saltNonce = 42;
 
-        it("should result in same proxy", async () => {
+        it("should result in different proxies", async () => {
             const { factory, singleton } = await setupTests();
             const singletonAddress = await singleton.getAddress();
 
             const initCode = singleton.interface.encodeFunctionData("init", []);
             const proxyAddress = await calculateChainSpecificProxyAddress(factory, singletonAddress, initCode, saltNonce, await chainId());
+            const proxyAddressL2 = await calculateChainSpecificProxyAddressL2(
+                factory,
+                singletonAddress,
+                initCode,
+                saltNonce,
+                await chainId(),
+            );
             const proxyAddressOnchain = await factory.createChainSpecificProxyWithNonce.staticCall(singletonAddress, initCode, saltNonce);
             const proxyAddressOnchainL2 = await factory.createChainSpecificProxyWithNonceL2.staticCall(
                 singletonAddress,
@@ -447,7 +498,27 @@ describe("ProxyFactory", () => {
                 saltNonce,
             );
             expect(proxyAddress).to.be.eq(proxyAddressOnchain);
-            expect(proxyAddress).to.be.eq(proxyAddressOnchainL2);
+            expect(proxyAddressL2).to.be.eq(proxyAddressOnchainL2);
+            expect(proxyAddress).to.not.be.eq(proxyAddressL2);
+        });
+
+        it("should not allow front-running an L2 deployment without emitting the L2 event", async () => {
+            const { factory, singleton } = await setupTests();
+            const singletonAddress = await singleton.getAddress();
+
+            const initCode = singleton.interface.encodeFunctionData("init", []);
+            await factory.createChainSpecificProxyWithNonce(singletonAddress, initCode, saltNonce).then((tx) => tx.wait());
+
+            const proxyAddressL2 = await calculateChainSpecificProxyAddressL2(
+                factory,
+                singletonAddress,
+                initCode,
+                saltNonce,
+                await chainId(),
+            );
+            await expect(factory.createChainSpecificProxyWithNonceL2(singletonAddress, initCode, saltNonce))
+                .to.emit(factory, "ChainSpecificProxyCreationL2")
+                .withArgs(proxyAddressL2, singletonAddress, initCode, saltNonce, await chainId());
         });
     });
 });

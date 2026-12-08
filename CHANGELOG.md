@@ -18,6 +18,12 @@ Previously, a reverting `isValidSignature` call during contract signature valida
 
 Approved hash signatures (`v = 1`) from the executor were previously not bound to any particular hash, meaning that submitting the same `execTransaction` call twice could execute it for two different nonces. The `s` value of an approved hash signature can now optionally be set to the hash being signed; if `s` is non-zero, `checkNSignatures` reverts with a `GS025` error unless `s` equals `dataHash`. Signatures with `s = 0` keep their existing behaviour.
 
+#### Use distinct salts for L2 proxy creation
+
+`createProxyWithNonceL2` and `createChainSpecificProxyWithNonceL2` previously used the same `CREATE2` salt as `createProxyWithNonce` and `createChainSpecificProxyWithNonce`. This allowed anyone to front-run an L2 proxy creation with the non-L2 function and the same parameters, deploying the proxy to the expected address without emitting the `ProxyCreationL2` or `ChainSpecificProxyCreationL2` event that indexers rely on. The `*L2` functions now prefix the salt preimage with `bytes2("L2")`.
+
+**Breaking change**: Proxies created with `createProxyWithNonceL2` and `createChainSpecificProxyWithNonceL2` are deployed to different addresses than with the non-L2 functions for the same parameters. Clients computing counterfactual proxy addresses must use the L2 salt for these functions (see `calculateProxyAddressL2` and `calculateChainSpecificProxyAddressL2`).
+
 # Version 1.5.0
 
 ## Compiler settings
