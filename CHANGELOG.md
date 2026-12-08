@@ -34,11 +34,17 @@ Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
 Issue: [#1021](https://github.com/safe-fndn/safe-smart-account/issues/1021)
 
-It was possible to call `execTransaction` while another `execTransaction` call on the same Safe was being executed, for example from the Safe transaction itself or from the transaction guard. Such nested transactions could be used to get around transaction guard logic. `execTransaction` now reverts with a `GS014` error when reentered. The reentrancy status is kept in a dedicated storage slot (`keccak256("safe.reentrancy_guard.status")`), as the contracts are compiled for EVM versions without transient storage. It is initialized in `setup`, so that the first transaction of a Safe does not pay for setting a zero storage slot, and its gas costs are predictable. A zero status is also considered "not entered", so that Safes upgraded from older versions (which never ran the new `setup`) are supported without any special migration logic; their first transaction pays for setting the zero storage slot. Module transactions (`execTransactionFromModule` and `execTransactionFromModuleReturnData`) are not affected, and can still be executed during an `execTransaction` call.
+It was possible to call `execTransaction` while another `execTransaction` call on the same Safe was being executed, for example from the Safe transaction itself or from the transaction guard. Such nested transactions could be used to get around transaction guard logic. `execTransaction` now reverts with a `GS014` error when reentered. The reentrancy status is kept in a dedicated storage slot (`keccak256("safe.reentrancy_guard.status")`), as the contracts are compiled for EVM versions without transient storage. It is initialized in `setup`, so that the first transaction of a Safe does not pay for setting a zero storage slot, and its gas costs are predictable. A zero status is also considered "not entered", so that Safes upgraded from older versions (which never ran the new `setup`) are supported without any special migration logic; their first transaction pays for setting the zero storage slot.
 
 The `ReentrancyTransactionGuard` example guard was removed, as it is no longer needed.
 
 **Breaking change**: Safe transactions that call `execTransaction` on the same Safe, for example a `MultiSend` batch of pre-signed Safe transactions, now revert. Execute such transactions one after the other instead, or batch their calls in a single Safe transaction.
+
+#### Prevent reentrancy into module transactions
+
+Module transactions (`execTransactionFromModule` and `execTransactionFromModuleReturnData`) are now also non-reentrant, and share the reentrancy status with `execTransaction`, so that transaction and module guard hooks never interleave. Executing a module transaction or `execTransaction` while another one on the same Safe is being executed reverts with a `GS014` error.
+
+**Breaking change**: Nesting module transactions and `execTransaction` calls on the same Safe (for example, calling a module from a Safe transaction) now reverts. Use a `DELEGATECALL` instead.
 
 # Version 1.5.0
 

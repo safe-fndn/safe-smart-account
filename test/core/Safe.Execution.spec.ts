@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import hre from "hardhat";
+import { Signer } from "ethers";
 import { deployContractFromSource, getMock, getMultiSend, getSafe } from "../utils/setup";
 import {
     safeApproveHash,
@@ -469,7 +470,31 @@ describe("Safe", () => {
             expect(await mock.invocationCount()).to.be.eq(0);
         });
 
-        it("should not prevent module transactions", async () => {
+        const setupModule = async (safe: Awaited<ReturnType<typeof setupReentrancyTests>>["safe"], deployer: Signer) => {
+            const moduleSource = `
+            interface ISafe {
+                function execTransactionFromModuleReturnData(address to, uint256 value, bytes calldata data, uint8 operation)
+                    external
+                    returns (bool success, bytes memory returnData);
+            }
+
+            contract TestModule {
+                function exec(ISafe safe, address to, bytes calldata data) external {
+                    (bool success, bytes memory returnData) = safe.execTransactionFromModuleReturnData(to, 0, data, 0);
+                    if (!success) {
+                        assembly {
+                            revert(add(returnData, 0x20), mload(returnData))
+                        }
+                    }
+                }
+            }`;
+            const module = await deployContractFromSource(deployer, moduleSource);
+            const moduleAddress = await module.getAddress();
+            await executeContractCallWithSigners(safe, safe, "enableModule", [moduleAddress], [deployer]);
+            return { module, moduleAddress };
+        };
+
+        it("should revert when a Safe transaction executes a module transaction", async () => {
             const {
                 safe,
                 safeAddress,
@@ -477,27 +502,62 @@ describe("Safe", () => {
                 mockAddress,
                 signers: [user1],
             } = await setupReentrancyTests();
-            const moduleSource = `
-            interface ISafe {
-                function execTransactionFromModule(address to, uint256 value, bytes calldata data, uint8 operation) external returns (bool);
-            }
-
-            contract TestModule {
-                function exec(ISafe safe, address to, bytes calldata data) external {
-                    require(safe.execTransactionFromModule(to, 0, data, 0));
-                }
-            }`;
-            const module = await deployContractFromSource(user1, moduleSource);
-            const moduleAddress = await module.getAddress();
-            await executeContractCallWithSigners(safe, safe, "enableModule", [moduleAddress], [user1]);
+            const { module, moduleAddress } = await setupModule(safe, user1);
 
             const tx = buildSafeTransaction({
                 to: moduleAddress,
                 data: module.interface.encodeFunctionData("exec", [safeAddress, mockAddress, "0xbaddad42"]),
                 nonce: await safe.nonce(),
             });
-            await expect(executeTxWithSigners(safe, tx, [user1])).to.emit(safe, "ExecutionSuccess");
-            expect(await mock.invocationCountForCalldata("0xbaddad42")).to.be.eq(1);
+            await expect(executeTxWithSigners(safe, tx, [user1])).to.be.revertedWith("GS014");
+            expect(await mock.invocationCount()).to.be.eq(0);
+        });
+
+        it("should revert when a module transaction reenters execTransaction", async () => {
+            const {
+                safe,
+                safeAddress,
+                mock,
+                signers: [user1],
+                buildInnerExecTransaction,
+            } = await setupReentrancyTests();
+            const { module } = await setupModule(safe, user1);
+            const inner = await buildInnerExecTransaction(await safe.nonce());
+
+            await expect(module.exec(safeAddress, safeAddress, inner.data)).to.be.revertedWith("GS014");
+            expect(await mock.invocationCount()).to.be.eq(0);
+        });
+
+        it("should revert when a module transaction reenters a module transaction", async () => {
+            const {
+                safe,
+                safeAddress,
+                mock,
+                mockAddress,
+                signers: [user1],
+            } = await setupReentrancyTests();
+            const { module, moduleAddress } = await setupModule(safe, user1);
+            const nested = module.interface.encodeFunctionData("exec", [safeAddress, mockAddress, "0xbaddad42"]);
+
+            await expect(module.exec(safeAddress, moduleAddress, nested)).to.be.revertedWith("GS014");
+            expect(await mock.invocationCount()).to.be.eq(0);
+        });
+
+        it("should allow executing module transactions one after the other", async () => {
+            const {
+                safe,
+                safeAddress,
+                mock,
+                mockAddress,
+                signers: [user1],
+            } = await setupReentrancyTests();
+            const { module } = await setupModule(safe, user1);
+
+            for (let i = 0; i < 3; i++) {
+                await module.exec(safeAddress, mockAddress, "0xbaddad42");
+                expect(await getReentrancyGuardStatus(safe)).to.be.eq(1n);
+            }
+            expect(await mock.invocationCountForCalldata("0xbaddad42")).to.be.eq(3);
         });
 
         it("should allow executing transactions one after the other", async () => {

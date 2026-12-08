@@ -62,6 +62,8 @@ interface IModuleManager {
 
     /**
      * @notice Execute `operation` to `to` with native token `value`.
+     * @dev This method is not reentrant: it reverts if called while another module transaction or `execTransaction`
+     *      call on the same Safe is being executed (for example, from a Safe transaction or from the module guard).
      * @param to Destination address of the module transaction.
      * @param value Native token value of the module transaction.
      * @param data Data payload of the module transaction.
@@ -77,6 +79,8 @@ interface IModuleManager {
 
     /**
      * @notice Execute `operation` to `to` with native token `value` and return data.
+     * @dev This method is not reentrant: it reverts if called while another module transaction or `execTransaction`
+     *      call on the same Safe is being executed (for example, from a Safe transaction or from the module guard).
      * @param to Destination address of the module transaction.
      * @param value Native token value of the module transaction.
      * @param data Data payload of the module transaction.

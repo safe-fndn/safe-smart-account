@@ -6,7 +6,6 @@ import {ITransactionGuard, GuardManager} from "./base/GuardManager.sol";
 import {ModuleManager} from "./base/ModuleManager.sol";
 import {OwnerManager} from "./base/OwnerManager.sol";
 import {NativeCurrencyPaymentFallback} from "./common/NativeCurrencyPaymentFallback.sol";
-import {ReentrancyGuard} from "./common/ReentrancyGuard.sol";
 import {SecuredSignatureValidator} from "./common/SecuredSignatureValidator.sol";
 import {SecuredTokenTransfer} from "./common/SecuredTokenTransfer.sol";
 import {SignatureDecoder} from "./common/SignatureDecoder.sol";
@@ -47,7 +46,6 @@ contract Safe is
     SecuredSignatureValidator,
     FallbackManager,
     StorageAccessible,
-    ReentrancyGuard,
     ISafe
 {
     using SafeMath for uint256;

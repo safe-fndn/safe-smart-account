@@ -25,8 +25,8 @@
   - **Why:** The transaction reverted for any reason (not limited to delegatecall or migration scenarios). This is a general revert error for failed transactions when `gasPrice` and `safeTxGas` are 0.
   - **How to debug/solve:** Check the transaction parameters, contract logic, and ensure all preconditions are met. Review the revert reason for more details.
 - `GS014`: Safe transaction reentered
-  - **Why:** `execTransaction` was called while another `execTransaction` call on the same Safe was being executed, for example from the Safe transaction itself (directly or through a contract such as `MultiSend`) or from the transaction guard.
-  - **How to debug/solve:** Execute the Safe transactions one after the other instead of nesting them, for example by batching their calls with `MultiSend` in a single Safe transaction.
+  - **Why:** `execTransaction` or a module transaction (`execTransactionFromModule*`) was called while another `execTransaction` call or module transaction on the same Safe was being executed, for example from the Safe transaction itself (directly or through a contract such as `MultiSend`), from a module called by a Safe transaction, or from the transaction or module guard.
+  - **How to debug/solve:** Execute the Safe transactions one after the other instead of nesting them, for example by batching their calls with `MultiSend` in a single Safe transaction. Instead of calling a module from a Safe transaction, `DELEGATECALL` the logic directly.
 
 ### General signature validation related
 - `GS020`: Signatures data too short

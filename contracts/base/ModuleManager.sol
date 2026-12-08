@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 /* solhint-disable one-contract-per-file */
 pragma solidity >=0.7.0 <0.9.0;
+import {ReentrancyGuard} from "./../common/ReentrancyGuard.sol";
 import {SelfAuthorized} from "./../common/SelfAuthorized.sol";
 import {IERC165} from "./../interfaces/IERC165.sol";
 import {IModuleManager} from "./../interfaces/IModuleManager.sol";
@@ -64,7 +65,7 @@ abstract contract BaseModuleGuard is IModuleGuard {
  * @author Stefan George - @Georgi87
  * @author Richard Meissner - @rmeissner
  */
-abstract contract ModuleManager is SelfAuthorized, Executor, IModuleManager {
+abstract contract ModuleManager is SelfAuthorized, ReentrancyGuard, Executor, IModuleManager {
     /**
      * @dev The sentinel module value in the {modules} linked list.
      *      `SENTINEL_MODULES` is used to traverse {modules}, such that:
@@ -169,7 +170,7 @@ abstract contract ModuleManager is SelfAuthorized, Executor, IModuleManager {
         uint256 value,
         bytes memory data,
         Enum.Operation operation
-    ) external override returns (bool success) {
+    ) external override nonReentrant returns (bool success) {
         (address guard, bytes32 guardHash) = preModuleExecution(to, value, data, operation);
         success = execute(to, value, data, operation, type(uint256).max);
         postModuleExecution(guard, guardHash, success);
@@ -183,7 +184,7 @@ abstract contract ModuleManager is SelfAuthorized, Executor, IModuleManager {
         uint256 value,
         bytes memory data,
         Enum.Operation operation
-    ) external override returns (bool success, bytes memory returnData) {
+    ) external override nonReentrant returns (bool success, bytes memory returnData) {
         (address guard, bytes32 guardHash) = preModuleExecution(to, value, data, operation);
         success = execute(to, value, data, operation, type(uint256).max);
         /* solhint-disable no-inline-assembly */
