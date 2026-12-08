@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 pragma solidity >=0.7.0 <0.9.0;
 
-import {EIP7702} from "../common/EIP7702.sol";
 import {SelfAuthorized} from "../common/SelfAuthorized.sol";
 import {IOwnerManager} from "../interfaces/IOwnerManager.sol";
 
@@ -13,7 +12,7 @@ import {IOwnerManager} from "../interfaces/IOwnerManager.sol";
  * @author Stefan George - @Georgi87
  * @author Richard Meissner - @rmeissner
  */
-abstract contract OwnerManager is EIP7702, SelfAuthorized, IOwnerManager {
+abstract contract OwnerManager is SelfAuthorized, IOwnerManager {
     /**
      * @dev The sentinel owner value in the {owners} linked list.
      *      `SENTINEL_OWNERS` is used to traverse {owners}, such that:
@@ -116,9 +115,8 @@ abstract contract OwnerManager is EIP7702, SelfAuthorized, IOwnerManager {
      * @param owner The owner address to check.
      */
     function requireIsValidOwner(address owner) internal view {
-        // Owner address cannot be null, the sentinel, or the Safe itself (unless it is an EIP-7702 delegated account).
-        if (owner == address(0) || owner == SENTINEL_OWNERS || (owner == address(this) && !isThisDelegatedAccount()))
-            revertWithError("GS203");
+        // Owner address cannot be null, the sentinel, or the Safe itself.
+        if (owner == address(0) || owner == SENTINEL_OWNERS || owner == address(this)) revertWithError("GS203");
     }
 
     /**

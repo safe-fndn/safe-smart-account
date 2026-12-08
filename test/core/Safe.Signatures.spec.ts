@@ -4,11 +4,10 @@ import { expect } from "chai";
 import hre from "hardhat";
 import crypto from "crypto";
 import { AddressZero } from "@ethersproject/constants";
-import { getSafeTemplate, getSafe, getEip7702Safe } from "../utils/setup";
+import { getSafeTemplate, getSafe } from "../utils/setup";
 import {
     safeSignTypedData,
     executeTx,
-    executeContractCallWithSigners,
     safeSignMessage,
     calculateSafeTransactionHash,
     safeApproveHash,
@@ -20,6 +19,7 @@ import {
 } from "../../src/utils/execution";
 import { chainId } from "../utils/encoding";
 import { revertingSignatureValidatorContract } from "../utils/contracts";
+import { AddressOne } from "../../src/utils/constants";
 
 describe("Safe", () => {
     const setupTests = hre.deployments.createFixture(async ({ deployments }) => {
@@ -505,21 +505,35 @@ describe("Safe", () => {
             await safe["checkSignatures(address,bytes32,bytes)"](user1.address, txHash, signatures);
         });
 
-        it("should not allow trivial signatures when the Safe owns itself [@skip-on-coverage]", async () => {
+        it("should not allow trivial signatures when the Safe owns itself", async () => {
             const {
-                signers: [authority, user1],
+                signers: [user1],
             } = await setupTests();
             const compatFallbackHandler = await getCompatFallbackHandler();
             const compatFallbackHandlerAddress = await compatFallbackHandler.getAddress();
-
-            const safe = await getEip7702Safe(authority, {
+            const safe = await getSafe({
                 owners: [user1.address],
                 threshold: 1,
                 fallbackHandler: compatFallbackHandlerAddress,
             });
             const safeAddress = await safe.getAddress();
 
-            await executeContractCallWithSigners(safe, safe, "addOwnerWithThreshold", [safeAddress, 1], [user1]);
+            // A Safe cannot add itself as an owner, so we write it into storage directly. This guards against
+            // regressions where the Safe's own approval is trivially accepted (for example, if the fallback handler
+            // passes the Safe as the executor), which would be exploitable if the Safe could own itself.
+            const ownersSlot = 2;
+            const ownerCountSlot = 3;
+            const ownersEntrySlot = (owner: string) => hre.ethers.solidityPackedKeccak256(["uint256", "uint256"], [owner, ownersSlot]);
+            const setStorageAt = (slot: string | number, value: string | number) =>
+                hre.network.provider.send("hardhat_setStorageAt", [
+                    safeAddress,
+                    hre.ethers.toBeHex(slot, 32),
+                    hre.ethers.toBeHex(value, 32),
+                ]);
+            await setStorageAt(ownersEntrySlot(AddressOne), safeAddress);
+            await setStorageAt(ownersEntrySlot(safeAddress), user1.address);
+            await setStorageAt(ownerCountSlot, 2);
+            expect(await safe.getOwners()).to.deep.equal([safeAddress, user1.address]);
 
             const tx = buildSafeTransaction({ to: safeAddress, nonce: await safe.nonce() });
             const txHash = calculateSafeTransactionHash(safeAddress, tx, await chainId());
@@ -534,24 +548,6 @@ describe("Safe", () => {
             // The inner `isValidSignature` call reverts with GS025, but the parent Safe signature verification logic
             // uses GS024 error codes for contract signature errors.
             await expect(safe["checkSignatures(address,bytes32,bytes)"](user1.address, txHash, signatures)).to.be.revertedWith("GS024");
-        });
-
-        it("should allow for EIP-7702 delegated Safes to sign for themselves [@skip-on-coverage]", async () => {
-            const {
-                signers: [authority],
-            } = await setupTests();
-
-            const safe = await getEip7702Safe(authority, {
-                owners: [authority.address],
-            });
-            const safeAddress = await safe.getAddress();
-
-            const tx = buildSafeTransaction({ to: safeAddress, nonce: await safe.nonce() });
-            const txHash = calculateSafeTransactionHash(safeAddress, tx, await chainId());
-
-            const signatures = buildSignatureBytes([await safeSignTypedData(authority, safeAddress, tx)]);
-
-            await expect(safe["checkSignatures(address,bytes32,bytes)"](authority.address, txHash, signatures)).to.not.be.reverted;
         });
     });
 
