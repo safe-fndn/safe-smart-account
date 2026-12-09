@@ -74,7 +74,7 @@
         "eslint-plugin-no-only-tests": "^3.4.0",
         "eslint-plugin-prettier": "^5.5.7",
         "hardhat": "^2.30.0",
-        "hardhat-deploy": "^1.0.4",
+        "hardhat-deploy": "^2.7.1",
         "husky": "^9.1.7",
         "prettier": "^3.10.1",
         "prettier-plugin-solidity": "^2.4.1",
