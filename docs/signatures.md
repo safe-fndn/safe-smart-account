@@ -70,26 +70,6 @@ The method `signMessage` can be used to mark a message as signed onchain.
 
 **Signature type** - 1
 
-#### secp256r1 Signature \(RIP-7212 / EIP-7951\)
-
-`signature type == 2`
-
-**Constant part:**
-
-`{32-bytes signer address}{32-bytes data position}{1-byte signature type}`
-
-**Signer address** - Padded owner address. For a secp256r1 public key `(x, y)`, the address is the last 20 bytes of `keccak256(abi.encodePacked(x, y))`, analogous to `secp256k1` EOAs.
-
-**Data position** - Position of the start of the signature data \(offset relative to the beginning of the signature data\). Just like for contract signatures, it must point past the constant part of all signatures.
-
-**Signature type** - 2
-
-**Dynamic part:**
-
-`{32-bytes r}{32-bytes s}{32-bytes public key x}{32-bytes public key y}`
-
-Unlike contract signatures, the dynamic part has **no** length prefix, since it always has a fixed length of 128 bytes. The signature is verified with the secp256r1 precompile at address `0x100` \(RIP-7212 / EIP-7951\), so it can only be used on chains that support it. Like for `secp256k1` ECDSA signatures, `s` is not required to be in the lower half of the curve order.
-
 ### Examples
 
 Assuming that three signatures are required to confirm a transaction where one signer uses an EOA to generate a ECDSA signature, another a contract signature and the last a pre-validated signature:
