@@ -139,7 +139,7 @@ abstract contract ModuleManager is SelfAuthorized, Executor, IModuleManager {
     /**
      * @inheritdoc IModuleManager
      */
-    function enableModule(address module) public override authorized {
+    function enableModule(address module) external override authorized {
         // Module address cannot be null or sentinel.
         if (module == address(0) || module == SENTINEL_MODULES) revertWithError("GS101");
         // Module cannot be added twice.
@@ -152,7 +152,7 @@ abstract contract ModuleManager is SelfAuthorized, Executor, IModuleManager {
     /**
      * @inheritdoc IModuleManager
      */
-    function disableModule(address prevModule, address module) public override authorized {
+    function disableModule(address prevModule, address module) external override authorized {
         // Validate module address and check that it corresponds to a module index.
         if (module == address(0) || module == SENTINEL_MODULES) revertWithError("GS101");
         if (modules[prevModule] != module) revertWithError("GS103");

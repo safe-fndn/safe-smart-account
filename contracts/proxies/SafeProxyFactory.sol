@@ -31,7 +31,7 @@ contract SafeProxyFactory {
      * @notice Retrieve the {SafeProxy} creation code.
      * @dev The returned creation code can be used to compute a {SafeProxy} creation address.
      */
-    function proxyCreationCode() public pure returns (bytes memory) {
+    function proxyCreationCode() external pure returns (bytes memory) {
         return type(SafeProxy).creationCode;
     }
 
@@ -40,7 +40,7 @@ contract SafeProxyFactory {
      * @param singleton Address of the singleton contract that the proxy will delegate calls to.
      * @dev The returned creation codehash can be used to compute a {SafeProxy} creation address.
      */
-    function proxyCreationCodehash(address singleton) public pure returns (bytes32) {
+    function proxyCreationCodehash(address singleton) external pure returns (bytes32) {
         return keccak256(abi.encodePacked(type(SafeProxy).creationCode, uint256(uint160(singleton))));
     }
 
@@ -83,7 +83,7 @@ contract SafeProxyFactory {
      * @param initializer Payload for a message call to be sent to a new proxy contract.
      * @param saltNonce Nonce that will be used to generate the salt to calculate the address of the new proxy contract.
      */
-    function createProxyWithNonce(address _singleton, bytes memory initializer, uint256 saltNonce) public returns (SafeProxy proxy) {
+    function createProxyWithNonce(address _singleton, bytes memory initializer, uint256 saltNonce) external returns (SafeProxy proxy) {
         // If the initializer changes, the proxy address should change too. Hashing the initializer data is cheaper than just concatenating it
         bytes32 salt = keccak256(abi.encodePacked(keccak256(initializer), saltNonce));
         proxy = deployProxy(_singleton, initializer, salt);
@@ -99,7 +99,7 @@ contract SafeProxyFactory {
      * @param initializer Payload for a message call to be sent to a new proxy contract.
      * @param saltNonce Nonce that will be used to generate the salt to calculate the address of the new proxy contract.
      */
-    function createProxyWithNonceL2(address _singleton, bytes memory initializer, uint256 saltNonce) public returns (SafeProxy proxy) {
+    function createProxyWithNonceL2(address _singleton, bytes memory initializer, uint256 saltNonce) external returns (SafeProxy proxy) {
         // Same as `createProxyWithNonce`, but with an additional `"L2"` prefix in the salt preimage. The preimage lengths differ
         // (64 bytes vs 66 bytes), so the salts cannot collide.
         bytes32 salt = keccak256(abi.encodePacked(bytes2("L2"), keccak256(initializer), saltNonce));
@@ -120,7 +120,7 @@ contract SafeProxyFactory {
         address _singleton,
         bytes memory initializer,
         uint256 saltNonce
-    ) public returns (SafeProxy proxy) {
+    ) external returns (SafeProxy proxy) {
         // If the initializer changes, the proxy address should change too. Hashing the initializer data is cheaper than just concatenating it
         bytes32 salt = keccak256(abi.encodePacked(keccak256(initializer), saltNonce, getChainId()));
         proxy = deployProxy(_singleton, initializer, salt);
@@ -142,7 +142,7 @@ contract SafeProxyFactory {
         address _singleton,
         bytes memory initializer,
         uint256 saltNonce
-    ) public returns (SafeProxy proxy) {
+    ) external returns (SafeProxy proxy) {
         // Same as `createChainSpecificProxyWithNonce`, but with an additional `"L2"` prefix in the salt preimage. The preimage
         // lengths differ (96 bytes vs 98 bytes), so the salts cannot collide.
         uint256 chainId = getChainId();

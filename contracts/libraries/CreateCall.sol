@@ -21,7 +21,7 @@ contract CreateCall {
      * @param salt The salt value to use for the contract creation.
      * @return newContract The address of the newly created contract.
      */
-    function performCreate2(uint256 value, bytes memory deploymentData, bytes32 salt) public returns (address newContract) {
+    function performCreate2(uint256 value, bytes memory deploymentData, bytes32 salt) external returns (address newContract) {
         /* solhint-disable no-inline-assembly */
         /// @solidity memory-safe-assembly
         assembly {
@@ -38,7 +38,7 @@ contract CreateCall {
      * @param deploymentData The initialisation code of the contract to be created.
      * @return newContract The address of the newly created contract.
      */
-    function performCreate(uint256 value, bytes memory deploymentData) public returns (address newContract) {
+    function performCreate(uint256 value, bytes memory deploymentData) external returns (address newContract) {
         /* solhint-disable no-inline-assembly */
         /// @solidity memory-safe-assembly
         assembly {

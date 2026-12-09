@@ -76,7 +76,7 @@ abstract contract SignatureVerifierMuxer is ExtensibleBase, ERC1271, ISignatureV
      * @param domainSeparator The domainSeparator authorized for the `ISafeSignatureVerifier`
      * @param newVerifier A contract that implements `ISafeSignatureVerifier`
      */
-    function setDomainVerifier(bytes32 domainSeparator, ISafeSignatureVerifier newVerifier) public override onlySelf {
+    function setDomainVerifier(bytes32 domainSeparator, ISafeSignatureVerifier newVerifier) external override onlySelf {
         ISafe safe = ISafe(payable(_msgSender()));
         ISafeSignatureVerifier oldVerifier = domainVerifiers[safe][domainSeparator];
         domainVerifiers[safe][domainSeparator] = newVerifier;
