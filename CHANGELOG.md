@@ -24,6 +24,12 @@ Approved hash signatures (`v = 1`) from the executor were previously not bound t
 
 **Breaking change**: Proxies created with `createProxyWithNonceL2` and `createChainSpecificProxyWithNonceL2` are deployed to different addresses than with the non-L2 functions for the same parameters. Clients computing counterfactual proxy addresses must use the L2 salt for these functions (see `calculateProxyAddressL2` and `calculateChainSpecificProxyAddressL2`).
 
+#### Report `ISafe` interface support in the fallback handlers
+
+Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
+
+`TokenCallbackHandler` (and therefore `CompatibilityFallbackHandler`) and `ExtensibleFallbackHandler` now return `true` from `supportsInterface` for `type(ISafe).interfaceId` (`0xb67d8730`). Since the Safe forwards `supportsInterface` calls to its fallback handler, this makes it possible to detect Safes using one of these handlers with ERC-165. This is best effort only: the fallback handlers cannot know whether the account they handle calls for actually implements `ISafe`, and make no such guarantee. In particular, it does not prove that an account is a Safe, as any contract can use these fallback handlers or claim to support the interface. Note also that the interface ID is computed only from the functions declared in `ISafe` itself, excluding inherited interfaces.
+
 # Version 1.5.0
 
 ## Compiler settings
