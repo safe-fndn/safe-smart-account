@@ -93,12 +93,18 @@ contract SafeProxyFactory {
     /**
      * @notice Deploys a new proxy with `_singleton` singleton and `saltNonce` salt. Optionally executes an initializer call to a new proxy.
      * @dev Emits an extra event to allow tracking of `initializer` and `saltNonce`.
+     *      The `CREATE2` salt is different from {createProxyWithNonce}, so the resulting proxy address is different as well.
+     *      This ensures that the proxy cannot be deployed to the same address without the extra event.
      * @param _singleton Address of singleton contract. Must be deployed at the time of execution.
      * @param initializer Payload for a message call to be sent to a new proxy contract.
      * @param saltNonce Nonce that will be used to generate the salt to calculate the address of the new proxy contract.
      */
     function createProxyWithNonceL2(address _singleton, bytes memory initializer, uint256 saltNonce) public returns (SafeProxy proxy) {
-        proxy = createProxyWithNonce(_singleton, initializer, saltNonce);
+        // Same as `createProxyWithNonce`, but with an additional `"L2"` prefix in the salt preimage. The preimage lengths differ
+        // (64 bytes vs 66 bytes), so the salts cannot collide.
+        bytes32 salt = keccak256(abi.encodePacked(bytes2("L2"), keccak256(initializer), saltNonce));
+        proxy = deployProxy(_singleton, initializer, salt);
+        emit ProxyCreation(proxy, _singleton);
         emit ProxyCreationL2(proxy, _singleton, initializer, saltNonce);
     }
 
@@ -126,6 +132,8 @@ contract SafeProxyFactory {
      * @dev Allows the creation of a new proxy contract that should exist only on 1 network (e.g. specific governance or admin accounts)
      *      by including the chain ID in the CREATE2 salt. Such proxies cannot be created on other networks by replaying the transaction.
      *      Emits an extra event to allow tracking of `initializer` and `saltNonce`.
+     *      The `CREATE2` salt is different from {createChainSpecificProxyWithNonce}, so the resulting proxy address is different as well.
+     *      This ensures that the proxy cannot be deployed to the same address without the extra event.
      * @param _singleton Address of singleton contract. Must be deployed at the time of execution.
      * @param initializer Payload for a message call to be sent to a new proxy contract.
      * @param saltNonce Nonce that will be used to generate the salt to calculate the address of the new proxy contract.
@@ -135,8 +143,13 @@ contract SafeProxyFactory {
         bytes memory initializer,
         uint256 saltNonce
     ) public returns (SafeProxy proxy) {
-        proxy = createChainSpecificProxyWithNonce(_singleton, initializer, saltNonce);
-        emit ChainSpecificProxyCreationL2(proxy, _singleton, initializer, saltNonce, getChainId());
+        // Same as `createChainSpecificProxyWithNonce`, but with an additional `"L2"` prefix in the salt preimage. The preimage
+        // lengths differ (96 bytes vs 98 bytes), so the salts cannot collide.
+        uint256 chainId = getChainId();
+        bytes32 salt = keccak256(abi.encodePacked(bytes2("L2"), keccak256(initializer), saltNonce, chainId));
+        proxy = deployProxy(_singleton, initializer, salt);
+        emit ProxyCreation(proxy, _singleton);
+        emit ChainSpecificProxyCreationL2(proxy, _singleton, initializer, saltNonce, chainId);
     }
 
     /**
