@@ -15,7 +15,7 @@ jobs:
         runs-on: ubuntu-latest
         strategy:
             matrix:
-                rule: ["execute", "extensible", "fallback", "guards", "hash", "module", "nativeTokenRefund", "owner", "ownerCountCorrect", "ownerReachCount", "safe", "safeMigration", "safeToL2Setup", "setup", "signatures"]
+                rule: ["execute", "extensible", "fallback", "guards", "hash", "module", "nativeTokenRefund", "owner", "ownerCountCorrect", "ownerReachCount", "safe", "safeMigration", "safeToL2Setup", "setup", "signatures", "signaturesMask"]
 
         steps:
             - uses: actions/checkout@v5

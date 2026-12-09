@@ -20,7 +20,7 @@ export const EXPECTED_SAFE_STORAGE_LAYOUT: StateVariable[] = [
         name: "owners",
         slot: "2",
         offset: 0,
-        type: "t_mapping(t_address,t_address)",
+        type: "t_mapping(t_address,t_uint256)",
     },
     { name: "ownerCount", slot: "3", offset: 0, type: "t_uint256" },
     { name: "threshold", slot: "4", offset: 0, type: "t_uint256" },

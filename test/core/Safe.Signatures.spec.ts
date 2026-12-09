@@ -16,6 +16,8 @@ import {
     calculateSafeDomainSeparator,
     preimageSafeTransactionHash,
     buildSignatureBytes,
+    executeContractCallWithSigners,
+    SafeSignature,
 } from "../../src/utils/execution";
 import { chainId } from "../utils/encoding";
 import { revertingSignatureValidatorContract } from "../utils/contracts";
@@ -1221,6 +1223,110 @@ describe("Safe", () => {
             await expect(safe["checkNSignatures(bytes32,bytes,bytes,uint256)"](txHash, "0x", signatures, 4)).to.be.revertedWith("GS020");
 
             await safe["checkNSignatures(bytes32,bytes,bytes,uint256)"](txHash, "0x", signatures, 3);
+        });
+    });
+
+    describe("signature type masks", () => {
+        const SIGNATURE_TYPE_CONTRACT = 0x01;
+        const SIGNATURE_TYPE_APPROVED_HASH = 0x02;
+        const SIGNATURE_TYPE_EIP712 = 0x04;
+        const SIGNATURE_TYPE_ETH_SIGN = 0x08;
+        const SIGNATURE_TYPES = 0x0f;
+
+        const setupMaskTests = async () => {
+            const {
+                signers: [user1, user2, user3],
+            } = await setupTests();
+            const compatFallbackHandler = await getCompatFallbackHandler();
+            const signerSafe = await getSafe({
+                owners: [user3.address],
+                threshold: 1,
+                fallbackHandler: await compatFallbackHandler.getAddress(),
+            });
+            const signerSafeAddress = await signerSafe.getAddress();
+            // `user1` only manages the Safe (by executing transactions with EIP-712 signatures), while `user2` and
+            // `signerSafe` are the owners whose signatures are checked.
+            const safe = (await getSafe({ owners: [user1.address, user2.address, signerSafeAddress], threshold: 1 })).connect(user1);
+            const safeAddress = await safe.getAddress();
+            const tx = buildSafeTransaction({ to: safeAddress, nonce: await safe.nonce() });
+            const txHash = calculateSafeTransactionHash(safeAddress, tx, await chainId());
+
+            const setMask = async (owner: string, mask: number) =>
+                executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [owner, mask], [user1]);
+            const check = (executor: string, signature: SafeSignature) =>
+                safe["checkNSignatures(address,bytes32,bytes,uint256)"](executor, txHash, buildSignatureBytes([signature]), 1);
+
+            const signatures: Record<string, { type: number; owner: string; executor: string; signature: () => Promise<SafeSignature> }> = {
+                contract: {
+                    type: SIGNATURE_TYPE_CONTRACT,
+                    owner: signerSafeAddress,
+                    executor: user1.address,
+                    signature: async () => {
+                        const messageHash = calculateSafeMessageHash(signerSafeAddress, txHash, await chainId());
+                        return buildContractSignature(signerSafeAddress, (await signHash(user3, messageHash)).data);
+                    },
+                },
+                "approved hash": {
+                    type: SIGNATURE_TYPE_APPROVED_HASH,
+                    owner: user2.address,
+                    executor: user1.address,
+                    signature: () => safeApproveHash(user2, safe, tx),
+                },
+                "executor approval": {
+                    type: SIGNATURE_TYPE_APPROVED_HASH,
+                    owner: user2.address,
+                    executor: user2.address,
+                    signature: () => safeApproveHash(user2, safe, tx, true),
+                },
+                "EIP-712": {
+                    type: SIGNATURE_TYPE_EIP712,
+                    owner: user2.address,
+                    executor: user1.address,
+                    signature: () => safeSignTypedData(user2, safeAddress, tx),
+                },
+                eth_sign: {
+                    type: SIGNATURE_TYPE_ETH_SIGN,
+                    owner: user2.address,
+                    executor: user1.address,
+                    signature: () => signHash(user2, txHash),
+                },
+            };
+
+            return { safe, setMask, check, signatures };
+        };
+
+        for (const name of ["contract", "approved hash", "executor approval", "EIP-712", "eth_sign"]) {
+            it(`should reject ${name} signatures if their type is blocked`, async () => {
+                const { setMask, check, signatures } = await setupMaskTests();
+                const { type, owner, executor, signature } = signatures[name];
+                const sig = await signature();
+
+                await check(executor, sig);
+                await setMask(owner, type);
+                await expect(check(executor, sig)).to.be.revertedWith("GS027");
+            });
+
+            it(`should accept ${name} signatures if only other types are blocked`, async () => {
+                const { setMask, check, signatures } = await setupMaskTests();
+                const { type, owner, executor, signature } = signatures[name];
+                const sig = await signature();
+
+                await setMask(owner, SIGNATURE_TYPES & ~type);
+                await check(executor, sig);
+            });
+        }
+
+        it("should reject blocked signature types in execTransaction", async () => {
+            const {
+                signers: [user1, user2],
+            } = await setupTests();
+            const safe = (await getSafe({ owners: [user1.address, user2.address], threshold: 1 })).connect(user1);
+            const safeAddress = await safe.getAddress();
+            await executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [user2.address, SIGNATURE_TYPE_EIP712], [user1]);
+
+            const tx = buildSafeTransaction({ to: safeAddress, nonce: await safe.nonce() });
+            await expect(executeTx(safe, tx, [await safeSignTypedData(user2, safeAddress, tx)])).to.be.revertedWith("GS027");
+            await expect(executeTx(safe, tx, [await safeSignMessage(user2, safeAddress, tx)])).to.emit(safe, "ExecutionSuccess");
         });
     });
 });
