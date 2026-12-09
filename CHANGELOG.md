@@ -30,6 +30,10 @@ Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
 `TokenCallbackHandler` (and therefore `CompatibilityFallbackHandler`) and `ExtensibleFallbackHandler` now return `true` from `supportsInterface` for `type(ISafe).interfaceId` (`0xb67d8730`). Since the Safe forwards `supportsInterface` calls to its fallback handler, this makes it possible to detect Safes using one of these handlers with ERC-165. This is best effort only: the fallback handlers cannot know whether the account they handle calls for actually implements `ISafe`, and make no such guarantee. In particular, it does not prove that an account is a Safe, as any contract can use these fallback handlers or claim to support the interface. Note also that the interface ID is computed only from the functions declared in `ISafe` itself, excluding inherited interfaces.
 
+#### Add the `CoSignerGuard` transaction guard
+
+`CoSignerGuard` is a new transaction guard that requires every Safe transaction to also be signed by a co-signer configured for the Safe. The co-signer can be any EIP-1271 contract, for example a Safe with post-quantum owners or a security service. The co-signature is checked against the Safe transaction hash with the same strict EIP-1271 return data rules as `checkNSignatures`, and is appended to the owner signatures followed by its length: `{owner signatures}{co-signature}{uint256 co-signature length}`. Changing the co-signer or removing the guard needs a co-signature as well. A Safe without a co-signer (the zero address) does not need co-signatures, so the guard and the co-signer can be set in separate transactions. The guard does not cover module transactions.
+
 # Version 1.5.0
 
 ## Compiler settings
