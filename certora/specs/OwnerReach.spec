@@ -17,8 +17,6 @@
 methods {
     function isOwner(address) external returns (bool) envfree;
     function getThreshold() external returns (uint256) envfree;
-
-    function EIP7702.isThisDelegatedAccount() internal returns (bool) => CONSTANT;
 }
 
 definition reachableOnly(method f) returns bool =
@@ -56,6 +54,18 @@ invariant thresholdSet() getThreshold() > 0  && getThreshold() <= ghostOwnerCoun
             requireInvariant reach_invariant();
             requireInvariant inListReachable();
             requireInvariant reachableInList();
+        }
+    }
+
+invariant self_not_owner() currentContract != SENTINEL => ghostOwners[currentContract] == 0
+    filtered { f -> reachableOnly(f) }
+    {
+        preserved {
+            requireInvariant reach_null();
+            requireInvariant reach_invariant();
+            requireInvariant inListReachable();
+            requireInvariant reachableInList();
+            requireInvariant thresholdSet();
         }
     }
 
@@ -281,11 +291,12 @@ rule isOwnerDoesNotRevert {
     assert !lastReverted, "isOwner should not revert";
 }
 
-rule isOwnerNotSentinel {
+rule isOwnerNotSelfOrSentinel {
     address addr;
-    require addr == SENTINEL;
+    require addr == currentContract || addr == SENTINEL;
+    requireInvariant self_not_owner();
     bool result = isOwner(addr);
-    assert result == false, "SENTINEL must not be owners";
+    assert result == false, "currentContract or SENTINEL must not be owners";
 }
 
 rule isOwnerInList {
