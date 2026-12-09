@@ -86,7 +86,7 @@ const userConfig: HardhatUserConfig = {
         hardhat: {
             allowUnlimitedContractSize: true,
             blockGasLimit: 100000000,
-            gas: 100000000,
+            gas: 16777216, // EIP-7825 transaction gas limit cap
             chainId: Number(HARDHAT_CHAIN_ID ?? 31337),
         },
         mainnet: {
