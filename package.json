@@ -57,7 +57,7 @@
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
-        "@nomicfoundation/hardhat-toolbox": "^6.1.2",
+        "@nomicfoundation/hardhat-toolbox": "^7.0.0",
         "@openzeppelin/contracts": "^3.4.2",
         "@safe-global/mock-contract": "^4.1.0",
         "@safe-global/safe-singleton-factory": "^2.0.0",
@@ -74,7 +74,7 @@
         "eslint-plugin-no-only-tests": "^3.4.0",
         "eslint-plugin-prettier": "^5.5.7",
         "hardhat": "^2.30.0",
-        "hardhat-deploy": "^1.0.4",
+        "hardhat-deploy": "^2.7.1",
         "husky": "^9.1.7",
         "prettier": "^3.10.1",
         "prettier-plugin-solidity": "^2.4.1",
