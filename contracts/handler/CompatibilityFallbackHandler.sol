@@ -70,7 +70,7 @@ contract CompatibilityFallbackHandler is TokenCallbackHandler, ISignatureValidat
      * @param _signature Signature data.
      * @return The EIP-1271 magic value if the signature is valid, reverts otherwise.
      */
-    function isValidSignature(bytes32 _dataHash, bytes calldata _signature) public view override returns (bytes4) {
+    function isValidSignature(bytes32 _dataHash, bytes calldata _signature) external view override returns (bytes4) {
         // Caller should be a Safe.
         ISafe safe = ISafe(payable(msg.sender));
         bytes memory messageData = encodeMessageDataForSafe(safe, abi.encode(_dataHash));
@@ -205,7 +205,7 @@ contract CompatibilityFallbackHandler is TokenCallbackHandler, ISignatureValidat
         address gasToken,
         address refundReceiver,
         uint256 nonce
-    ) public view returns (bytes memory) {
+    ) external view returns (bytes memory) {
         // Caller should be a Safe.
         ISafe safe = ISafe(payable(msg.sender));
         bytes32 domainSeparator = safe.domainSeparator();

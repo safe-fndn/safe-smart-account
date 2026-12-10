@@ -23,7 +23,7 @@ contract MultiSendCallOnly {
      *                     5. _data_ as {bytes}.
      *                     see {abi.encodePacked} for more information on packed encoding
      */
-    function multiSend(bytes memory transactions) public payable {
+    function multiSend(bytes memory transactions) external payable {
         /* solhint-disable no-inline-assembly */
         /// @solidity memory-safe-assembly
         assembly {

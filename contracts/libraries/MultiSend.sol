@@ -31,7 +31,7 @@ contract MultiSend {
      *                     5. _data_ as {bytes}.
      *                     See {abi.encodePacked} for more information on packed encoding.
      */
-    function multiSend(bytes memory transactions) public payable {
+    function multiSend(bytes memory transactions) external payable {
         require(address(this) != MULTISEND_SINGLETON, "MultiSend should only be called via delegatecall");
         /* solhint-disable no-inline-assembly */
         /// @solidity memory-safe-assembly

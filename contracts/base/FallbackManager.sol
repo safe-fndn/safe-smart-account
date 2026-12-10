@@ -43,7 +43,7 @@ abstract contract FallbackManager is SelfAuthorized, IFallbackManager {
     /**
      * @inheritdoc IFallbackManager
      */
-    function setFallbackHandler(address handler) public override authorized {
+    function setFallbackHandler(address handler) external override authorized {
         internalSetFallbackHandler(handler);
         emit ChangedFallbackHandler(handler);
     }

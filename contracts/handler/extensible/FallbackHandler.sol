@@ -21,7 +21,7 @@ abstract contract FallbackHandler is ExtensibleBase, IFallbackHandler {
      * @param selector The `bytes4` selector of the method to set the handler for
      * @param newMethod A contract that implements the `IFallbackMethod` or `IStaticFallbackMethod` interface
      */
-    function setSafeMethod(bytes4 selector, bytes32 newMethod) public override onlySelf {
+    function setSafeMethod(bytes4 selector, bytes32 newMethod) external override onlySelf {
         _setSafeMethod(ISafe(payable(_msgSender())), selector, newMethod);
     }
 

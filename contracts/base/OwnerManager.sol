@@ -72,7 +72,7 @@ abstract contract OwnerManager is SelfAuthorized, IOwnerManager {
     /**
      * @inheritdoc IOwnerManager
      */
-    function addOwnerWithThreshold(address owner, uint256 _threshold) public override authorized {
+    function addOwnerWithThreshold(address owner, uint256 _threshold) external override authorized {
         requireCanAddOwner(owner);
         owners[owner] = owners[SENTINEL_OWNERS];
         owners[SENTINEL_OWNERS] = owner;
@@ -85,7 +85,7 @@ abstract contract OwnerManager is SelfAuthorized, IOwnerManager {
     /**
      * @inheritdoc IOwnerManager
      */
-    function removeOwner(address prevOwner, address owner, uint256 _threshold) public override authorized {
+    function removeOwner(address prevOwner, address owner, uint256 _threshold) external override authorized {
         // Only allow the removal of an owner if the threshold can still be reached.
         // Here we do pre-decrement as it is cheaper and allows us to check if the threshold is still reachable.
         if (--ownerCount < _threshold) revertWithError("GS201");
@@ -100,7 +100,7 @@ abstract contract OwnerManager is SelfAuthorized, IOwnerManager {
     /**
      * @inheritdoc IOwnerManager
      */
-    function swapOwner(address prevOwner, address oldOwner, address newOwner) public override authorized {
+    function swapOwner(address prevOwner, address oldOwner, address newOwner) external override authorized {
         requireCanAddOwner(newOwner);
         requireCanRemoveOwner(prevOwner, oldOwner);
         owners[newOwner] = owners[oldOwner];
@@ -155,14 +155,14 @@ abstract contract OwnerManager is SelfAuthorized, IOwnerManager {
     /**
      * @inheritdoc IOwnerManager
      */
-    function getThreshold() public view override returns (uint256) {
+    function getThreshold() external view override returns (uint256) {
         return threshold;
     }
 
     /**
      * @inheritdoc IOwnerManager
      */
-    function isOwner(address owner) public view override returns (bool) {
+    function isOwner(address owner) external view override returns (bool) {
         return !(owner == SENTINEL_OWNERS || owners[owner] == address(0));
     }
 
