@@ -1,7 +1,7 @@
 import { expect } from "chai";
 import hre, { deployments, ethers } from "hardhat";
 import { AddressZero, HashZero } from "@ethersproject/constants";
-import { deployContractFromSource, getExtensibleFallbackHandler, getSafe } from "../utils/setup";
+import { deployContractFromSource, getExtensibleFallbackHandler, getOwnerSignatureVerifier, getSafe } from "../utils/setup";
 import { buildSignatureBytes, executeContractCallWithSigners, EIP712_SAFE_MESSAGE_TYPE } from "../../src/utils/execution";
 import { chainId } from "../utils/encoding";
 import { encodeHandler, decodeHandler, encodeCustomVerifier, encodeHandlerFunction } from "../utils/extensible";
@@ -31,6 +31,7 @@ describe("ExtensibleFallbackHandler", () => {
         const testVerifier = await (await hre.ethers.getContractFactory("TestSafeSignatureVerifier")).deploy();
         const testMarshalLib = await (await hre.ethers.getContractFactory("TestMarshalLib")).deploy();
         const killLib = await killLibContract(user1);
+        const ownerSignatureVerifier = await getOwnerSignatureVerifier();
 
         const mirrorSource = `
         contract Mirror {
@@ -146,6 +147,7 @@ describe("ExtensibleFallbackHandler", () => {
             mirror,
             counter,
             testVerifier,
+            ownerSignatureVerifier,
             revertVerifier,
             erc165Bencher,
             testMarshalLib,
@@ -537,16 +539,20 @@ describe("ExtensibleFallbackHandler", () => {
                 await expect(validator.isValidSignature.staticCall(dataHash, "0x")).to.be.revertedWith("Hash not approved");
             });
 
-            it("should revert if signature is not valid", async () => {
+            it("should revert if signature is not empty", async () => {
                 const { validator } = await setupTests();
                 const dataHash = ethers.keccak256("0xbaddad");
-                await expect(validator.isValidSignature.staticCall(dataHash, "0xdeaddeaddeaddead")).to.be.reverted;
+                await expect(validator.isValidSignature.staticCall(dataHash, "0xdeaddeaddeaddead")).to.be.revertedWith(
+                    "Signature not supported",
+                );
             });
 
             it("should revert through default flow if signature is short", async () => {
                 const { validator } = await setupTests();
                 const dataHash = ethers.keccak256("0xbaddad");
-                await expect(validator.isValidSignature.staticCall(dataHash, "0x5fd7e97ddead")).to.be.revertedWith("GS020");
+                await expect(validator.isValidSignature.staticCall(dataHash, "0x5fd7e97ddead")).to.be.revertedWith(
+                    "Signature not supported",
+                );
             });
 
             it("should return magic value if message was signed", async () => {
@@ -556,7 +562,7 @@ describe("ExtensibleFallbackHandler", () => {
                 expect(await validator.isValidSignature.staticCall(dataHash, "0x")).to.be.eq("0x1626ba7e");
             });
 
-            it("should return magic value if enough owners signed with typed signatures", async () => {
+            it("should not accept owner signatures by default", async () => {
                 const { user1, user2, validator } = await setupTests();
                 const validatorAddress = await validator.getAddress();
                 const dataHash = ethers.keccak256("0xbaddad");
@@ -577,30 +583,9 @@ describe("ExtensibleFallbackHandler", () => {
                     ),
                 };
 
-                expect(await validator.isValidSignature.staticCall(dataHash, buildSignatureBytes([typedDataSig, typedDataSig2]))).to.be.eq(
-                    "0x1626ba7e",
-                );
-            });
-
-            it("should not accept pre-approved signatures", async () => {
-                const { user1, user2, validator } = await setupTests();
-                const validatorAddress = await validator.getAddress();
-                const dataHash = ethers.keccak256("0xbaddad");
-                const user1Signature = {
-                    signer: user1.address,
-                    data: ethers.solidityPacked(["uint256", "uint256", "uint8"], [user1.address, 0, 1]),
-                };
-                const user2Signature = {
-                    signer: user2.address,
-                    data: await user2.signTypedData(
-                        { verifyingContract: validatorAddress, chainId: await chainId() },
-                        EIP712_SAFE_MESSAGE_TYPE,
-                        { message: dataHash },
-                    ),
-                };
-
-                const signatures = buildSignatureBytes([user1Signature, user2Signature]);
-                await expect(validator.connect(user1).isValidSignature.staticCall(dataHash, signatures)).to.be.reverted;
+                await expect(
+                    validator.isValidSignature.staticCall(dataHash, buildSignatureBytes([typedDataSig, typedDataSig2])),
+                ).to.be.revertedWith("Signature not supported");
             });
 
             it("should send EIP-712 context to custom verifier", async () => {
@@ -684,7 +669,9 @@ describe("ExtensibleFallbackHandler", () => {
                 ]);
 
                 // Test with a domain verifier - should return magic value
-                await expect(preconfiguredValidator.isValidSignature.staticCall(dataHash, encodedMessage)).to.be.revertedWith("GS026");
+                await expect(preconfiguredValidator.isValidSignature.staticCall(dataHash, encodedMessage)).to.be.revertedWith(
+                    "Signature not supported",
+                );
             });
 
             it("should return magic value if signed by a domain verifier", async () => {
@@ -699,11 +686,95 @@ describe("ExtensibleFallbackHandler", () => {
 
                 const [dataHash, encodedMessage] = encodeCustomVerifier(encodeData, domainSeparator, typeHash, "0x");
 
-                // Test without a domain verifier - should revert with `GS026`
-                await expect(validator.isValidSignature.staticCall(dataHash, encodedMessage)).to.be.revertedWith("GS026");
+                // Test without a domain verifier - should revert through the default flow
+                await expect(validator.isValidSignature.staticCall(dataHash, encodedMessage)).to.be.revertedWith("Signature not supported");
 
                 // Test with a domain verifier - should return magic value
                 expect(await preconfiguredValidator.isValidSignature.staticCall(dataHash, encodedMessage)).to.be.eq("0x1626ba7e");
+            });
+        });
+
+        describe("OwnerSignatureVerifier", () => {
+            const domainSeparator = ethers.keccak256("0xd0d0");
+            const typeHash = ethers.keccak256("0x7e57");
+            const encodeData = ethers.AbiCoder.defaultAbiCoder().encode(["bytes32"], [ethers.keccak256("0xbaddad")]);
+
+            const setupOwnerSignatures = async () => {
+                const context = await setupTests();
+                const { user1, user2, safe, validator, ownerSignatureVerifier } = context;
+                await executeContractCallWithSigners(
+                    safe,
+                    validator,
+                    "setDomainVerifier",
+                    [domainSeparator, await ownerSignatureVerifier.getAddress()],
+                    [user1, user2],
+                );
+                const safeAddress = await safe.getAddress();
+                const [dataHash] = encodeCustomVerifier(encodeData, domainSeparator, typeHash, "0x");
+                const sign = async (signer: typeof user1) => ({
+                    signer: signer.address,
+                    data: await signer.signTypedData(
+                        { verifyingContract: safeAddress, chainId: await chainId() },
+                        EIP712_SAFE_MESSAGE_TYPE,
+                        {
+                            message: dataHash,
+                        },
+                    ),
+                });
+                return { ...context, dataHash, sign };
+            };
+
+            it("should return magic value if enough owners signed for an enabled domain", async () => {
+                const { user1, user2, validator, sign } = await setupOwnerSignatures();
+                const signatures = buildSignatureBytes([await sign(user1), await sign(user2)]);
+                const [dataHash, encodedMessage] = encodeCustomVerifier(encodeData, domainSeparator, typeHash, signatures);
+                expect(await validator.isValidSignature.staticCall(dataHash, encodedMessage)).to.be.eq("0x1626ba7e");
+            });
+
+            it("should revert if not enough owners signed", async () => {
+                const { user1, validator, sign } = await setupOwnerSignatures();
+                const signatures = buildSignatureBytes([await sign(user1)]);
+                const [dataHash, encodedMessage] = encodeCustomVerifier(encodeData, domainSeparator, typeHash, signatures);
+                await expect(validator.isValidSignature.staticCall(dataHash, encodedMessage)).to.be.revertedWith("GS020");
+            });
+
+            it("should not accept plain owner signatures for an enabled domain", async () => {
+                const { user1, user2, validator, dataHash, sign } = await setupOwnerSignatures();
+                const signatures = buildSignatureBytes([await sign(user1), await sign(user2)]);
+                await expect(validator.isValidSignature.staticCall(dataHash, signatures)).to.be.revertedWith("Signature not supported");
+            });
+
+            it("should not accept owner signatures for a domain that is not enabled", async () => {
+                const { user1, user2, validator, sign } = await setupOwnerSignatures();
+                const otherDomainSeparator = ethers.keccak256("0xd1d1");
+                const signatures = buildSignatureBytes([await sign(user1), await sign(user2)]);
+                const [dataHash, encodedMessage] = encodeCustomVerifier(encodeData, otherDomainSeparator, typeHash, signatures);
+                await expect(validator.isValidSignature.staticCall(dataHash, encodedMessage)).to.be.revertedWith("Signature not supported");
+            });
+
+            it("should not accept owner signatures for another Safe with the same owners", async () => {
+                const { user1, user2, otherSafe, preconfiguredValidator, ownerSignatureVerifier, sign } = await setupOwnerSignatures();
+                await executeContractCallWithSigners(
+                    otherSafe,
+                    preconfiguredValidator,
+                    "setDomainVerifier",
+                    [domainSeparator, await ownerSignatureVerifier.getAddress()],
+                    [user1, user2],
+                );
+                const signatures = buildSignatureBytes([await sign(user1), await sign(user2)]);
+                const [dataHash, encodedMessage] = encodeCustomVerifier(encodeData, domainSeparator, typeHash, signatures);
+                await expect(preconfiguredValidator.isValidSignature.staticCall(dataHash, encodedMessage)).to.be.revertedWith("GS026");
+            });
+
+            it("should not accept pre-approved signatures", async () => {
+                const { user1, user2, validator, sign } = await setupOwnerSignatures();
+                const user1Signature = {
+                    signer: user1.address,
+                    data: ethers.solidityPacked(["uint256", "uint256", "uint8"], [user1.address, 0, 1]),
+                };
+                const signatures = buildSignatureBytes([user1Signature, await sign(user2)]);
+                const [dataHash, encodedMessage] = encodeCustomVerifier(encodeData, domainSeparator, typeHash, signatures);
+                await expect(validator.connect(user1).isValidSignature.staticCall(dataHash, encodedMessage)).to.be.revertedWith("GS025");
             });
         });
     });

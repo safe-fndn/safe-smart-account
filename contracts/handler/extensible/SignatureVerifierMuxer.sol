@@ -138,20 +138,17 @@ abstract contract SignatureVerifierMuxer is ExtensibleBase, ERC1271, ISignatureV
     }
 
     /**
-     * Default Safe signature validation (approved hashes/threshold signatures)
+     * Default Safe signature validation (approved hashes only)
+     * @dev Off-chain owner signatures are not accepted by default, as they would bypass any checks the Safe enforces on its
+     *      transactions (such as a transaction guard). They can be enabled per EIP-712 domain by setting the
+     *      {OwnerSignatureVerifier} as the domain verifier.
      * @param safe The safe being asked to validate the signature
      * @param _hash Hash of the data that is signed
-     * @param signature The signature to be verified
+     * @param signature The signature to be verified, must be empty
      */
-    function defaultIsValidSignature(ISafe safe, bytes32 _hash, bytes memory signature) internal view returns (bytes4 magic) {
-        bytes32 messageHash = getSafeMessageHash(safe, abi.encode(_hash));
-        if (signature.length == 0) {
-            // approved hashes
-            require(safe.signedMessages(messageHash) != 0, "Hash not approved");
-        } else {
-            // threshold signatures
-            safe.checkSignatures(address(0), messageHash, signature);
-        }
+    function defaultIsValidSignature(ISafe safe, bytes32 _hash, bytes calldata signature) internal view returns (bytes4 magic) {
+        require(signature.length == 0, "Signature not supported");
+        require(safe.signedMessages(getSafeMessageHash(safe, abi.encode(_hash))) != 0, "Hash not approved");
         magic = ERC1271.isValidSignature.selector;
     }
 }
