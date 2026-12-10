@@ -24,6 +24,13 @@ const deploy: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
         log: true,
         deterministicDeployment: true,
     });
+
+    await hre.deployments.deploy("OwnerSignatureVerifier", {
+        from: deployerAccount,
+        args: [],
+        log: true,
+        deterministicDeployment: true,
+    });
 };
 
 deploy.tags = ["handlers", "l2-suite", "main-suite"];

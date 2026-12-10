@@ -166,6 +166,11 @@ export const getExtensibleFallbackHandler = async (address?: string) => {
     return extensibleFallbackHandler;
 };
 
+export const getOwnerSignatureVerifier = async () => {
+    const ownerSignatureVerifierDeployment = await deployments.get("OwnerSignatureVerifier");
+    return await hre.ethers.getContractAt("OwnerSignatureVerifier", ownerSignatureVerifierDeployment.address);
+};
+
 export const getSafeProxyRuntimeCode = async (): Promise<string> => {
     const proxyArtifact = await hre.artifacts.readArtifact("SafeProxy");
 
