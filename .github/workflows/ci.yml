@@ -79,6 +79,5 @@ jobs:
                   cache: "npm"
             - run: npm ci
             - run: npm run build
-            - run: npm run codesize -- --contractname Safe
-            - run: npm run codesize -- --contractname SafeL2
+            - run: npm run codesize
             - run: npm run benchmark

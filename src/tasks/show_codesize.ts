@@ -1,7 +1,10 @@
 import { task, types } from "hardhat/config";
 import { loadSolc } from "../utils/solc";
 
-task("codesize", "Displays the codesize of the contracts")
+// EIP-170 contract code size limit.
+const CODESIZE_LIMIT = 24576;
+
+task("codesize", "Displays the codesize of the contracts, failing if any exceeds the EIP-170 limit")
     .addParam("skipcompile", "should not compile before printing size", false, types.boolean, true)
     .addParam("contractname", "name of the contract", undefined, types.string, true)
     .setAction(async (taskArgs, hre) => {
@@ -9,10 +12,18 @@ task("codesize", "Displays the codesize of the contracts")
             await hre.run("compile");
         }
         const contracts = await hre.artifacts.getAllFullyQualifiedNames();
+        const oversized = [];
         for (const contract of contracts) {
             const artifact = await hre.artifacts.readArtifact(contract);
             if (taskArgs.contractname && taskArgs.contractname !== artifact.contractName) continue;
-            console.log(artifact.contractName, Math.max(0, (artifact.deployedBytecode.length - 2) / 2), "bytes (limit is 24576)");
+            const codesize = Math.max(0, (artifact.deployedBytecode.length - 2) / 2);
+            console.log(artifact.contractName, codesize, `bytes (limit is ${CODESIZE_LIMIT})`);
+            if (codesize > CODESIZE_LIMIT) {
+                oversized.push(artifact.contractName);
+            }
+        }
+        if (oversized.length > 0) {
+            throw new Error(`contracts exceed the codesize limit of ${CODESIZE_LIMIT} bytes: ${oversized.join(", ")}`);
         }
     });
 
