@@ -1,7 +1,12 @@
 import { expect } from "chai";
 import hre, { deployments, ethers } from "hardhat";
 import { AddressZero } from "@ethersproject/constants";
-import { defaultTokenCallbackHandlerDeployment, deployContractFromSource, getSafeTemplate, getTokenCallbackHandler } from "../utils/setup";
+import {
+    defaultMinimalFallbackHandlerDeployment,
+    deployContractFromSource,
+    getSafeTemplate,
+    getMinimalFallbackHandler,
+} from "../utils/setup";
 import { executeContractCallWithSigners } from "../../src/utils/execution";
 
 describe("FallbackManager", () => {
@@ -30,7 +35,7 @@ describe("FallbackManager", () => {
     describe("setFallbackManager", () => {
         it("is correctly set on deployment", async () => {
             const { safe, signers } = await setupWithTemplate();
-            const handler = await defaultTokenCallbackHandlerDeployment();
+            const handler = await defaultMinimalFallbackHandlerDeployment();
             const [user1, user2] = signers;
 
             // Check fallback handler
@@ -55,7 +60,7 @@ describe("FallbackManager", () => {
 
         it("is correctly set", async () => {
             const { safe, signers } = await setupWithTemplate();
-            const handler = await defaultTokenCallbackHandlerDeployment();
+            const handler = await defaultMinimalFallbackHandlerDeployment();
             const [user1, user2] = signers;
 
             // Setup Safe
@@ -84,7 +89,7 @@ describe("FallbackManager", () => {
 
         it("emits event when is set", async () => {
             const { safe, signers } = await setupWithTemplate();
-            const handler = await defaultTokenCallbackHandlerDeployment();
+            const handler = await defaultMinimalFallbackHandlerDeployment();
             const [user1, user2] = signers;
 
             // Setup Safe
@@ -100,8 +105,8 @@ describe("FallbackManager", () => {
             const { safe, signers } = await setupWithTemplate();
             const safeAddress = await safe.getAddress();
             const [user1, user2] = signers;
-            const handler = await defaultTokenCallbackHandlerDeployment();
-            const safeHandler = await getTokenCallbackHandler(safeAddress);
+            const handler = await defaultMinimalFallbackHandlerDeployment();
+            const safeHandler = await getMinimalFallbackHandler(safeAddress);
             // Check that Safe is NOT setup
             expect(await safe.getThreshold()).to.eq(0n);
 
