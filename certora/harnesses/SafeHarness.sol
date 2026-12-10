@@ -35,6 +35,18 @@ contract SafeHarness is Safe {
         }
     }
 
+    function getSignatureType(uint8 v) public pure returns (uint256) {
+        if (v == 0) {
+            return SIGNATURE_TYPE_CONTRACT;
+        } else if (v == 1) {
+            return SIGNATURE_TYPE_APPROVED_HASH;
+        } else if (v > 30) {
+            return SIGNATURE_TYPE_ETH_SIGN;
+        } else {
+            return SIGNATURE_TYPE_EIP712;
+        }
+    }
+
     function numSigsSufficient(bytes memory signatures, uint256 requiredSignatures) public pure returns (bool) {
         return (signatures.length >= SafeMath.mul(requiredSignatures, 65));
     }

@@ -17,6 +17,7 @@
 methods {
     function isOwner(address) external returns (bool) envfree;
     function getThreshold() external returns (uint256) envfree;
+    function getSignatureTypeMask(address) external returns (uint256) envfree;
 }
 
 definition reachableOnly(method f) returns bool =
@@ -30,6 +31,12 @@ persistent ghost reach(address, address) returns bool {
 
 persistent ghost mapping(address => address) ghostOwners {
     init_state axiom forall address X. to_mathint(ghostOwners[X]) == 0;
+}
+
+// The full `owners` entries, including the signature type mask above the next pointer (which is tracked by
+// `ghostOwners`).
+persistent ghost mapping(address => uint256) ghostEntries {
+    init_state axiom forall address X. ghostEntries[X] == 0;
 }
 
 persistent ghost ghostSuccCount(address) returns mathint {
@@ -63,6 +70,21 @@ invariant self_not_owner() currentContract != SENTINEL => ghostOwners[currentCon
         preserved {
             requireInvariant reach_null();
             requireInvariant reach_invariant();
+            requireInvariant inListReachable();
+            requireInvariant reachableInList();
+            requireInvariant thresholdSet();
+        }
+    }
+
+// an owners entry is zero exactly when its next pointer is zero, so the signature type mask is only ever set for
+// owners in the list, and `owners[X] != 0` (as used by `isOwner` and `checkNSignatures`) means that X is in the list.
+invariant entryZeroIffNextZero()
+    forall address X. (ghostEntries[X] == 0) == (ghostOwners[X] == NULL)
+    filtered { f -> reachableOnly(f) }
+    {
+        preserved {
+            requireInvariant reach_invariant();
+            requireInvariant reach_null();
             requireInvariant inListReachable();
             requireInvariant reachableInList();
             requireInvariant thresholdSet();
@@ -202,18 +224,26 @@ definition updateGhostSuccCount(address key, mathint diff) returns bool = forall
 // hook to update the ghostOwners and the reach ghost state whenever the owners field
 // in storage is written.
 // This also checks that the reach_succ invariant is preserved.
-hook Sstore currentContract.owners[KEY address key] address value {
-    address valueOrNull;
-    address someKey;
-    require reach_succ(someKey, ghostOwners[someKey]);
-    require ghostSuccCount(someKey) == count_expected(someKey);
-    assert reach(value, key) => value == SENTINEL, "list is cyclic";
-    ghostOwners[key] = value;
-    havoc reach assuming updateSucc(key, next_or_null(value));
-    mathint countDiff = count_expected(key) - ghostSuccCount(key);
-    havoc ghostSuccCount assuming updateGhostSuccCount(key, countDiff);
-    assert reach_succ(someKey, ghostOwners[someKey]), "reach_succ violated after owners update";
-    assert ghostSuccCount(someKey) == count_expected(someKey);
+hook Sstore currentContract.owners[KEY address key] uint256 entry {
+    // The lower 160 bits of the entry are the next pointer.
+    address value;
+    require to_mathint(value) == entry % 2^160;
+    ghostEntries[key] = entry;
+    // Writes that keep the next pointer (i.e. only change the signature type mask) do not change the list, so the
+    // reach and count ghost state is unchanged.
+    if (value != ghostOwners[key]) {
+        address valueOrNull;
+        address someKey;
+        require reach_succ(someKey, ghostOwners[someKey]);
+        require ghostSuccCount(someKey) == count_expected(someKey);
+        assert reach(value, key) => value == SENTINEL, "list is cyclic";
+        ghostOwners[key] = value;
+        havoc reach assuming updateSucc(key, next_or_null(value));
+        mathint countDiff = count_expected(key) - ghostSuccCount(key);
+        havoc ghostSuccCount assuming updateGhostSuccCount(key, countDiff);
+        assert reach_succ(someKey, ghostOwners[someKey]), "reach_succ violated after owners update";
+        assert ghostSuccCount(someKey) == count_expected(someKey);
+    }
 }
 
 hook Sstore currentContract.ownerCount uint256 value {
@@ -222,9 +252,11 @@ hook Sstore currentContract.ownerCount uint256 value {
 
 // Hook to match ghost state and storage state when reading owners from storage.
 // This also provides the reach_succ invariant.
-hook Sload address value currentContract.owners[KEY address key] {
-    require ghostOwners[key] == value;
-    require reach_succ(key, value);
+hook Sload uint256 entry currentContract.owners[KEY address key] {
+    require ghostEntries[key] == entry;
+    // The lower 160 bits of the entry are the next pointer (as maintained by the Sstore hook).
+    require to_mathint(ghostOwners[key]) == entry % 2^160;
+    require reach_succ(key, ghostOwners[key]);
     require ghostSuccCount(key) == count_expected(key);
 }
 
@@ -295,6 +327,7 @@ rule isOwnerNotSelfOrSentinel {
     address addr;
     require addr == currentContract || addr == SENTINEL;
     requireInvariant self_not_owner();
+    requireInvariant entryZeroIffNextZero();
     bool result = isOwner(addr);
     assert result == false, "currentContract or SENTINEL must not be owners";
 }
@@ -302,6 +335,7 @@ rule isOwnerNotSelfOrSentinel {
 rule isOwnerInList {
     address addr;
     require addr != SENTINEL;
+    requireInvariant entryZeroIffNextZero();
     bool result = isOwner(addr);
     assert result == (ghostOwners[addr] != NULL), "isOwner returns wrong result";
 }
@@ -316,6 +350,7 @@ rule addOwnerChangesOwners {
     requireInvariant reach_invariant();
     requireInvariant inListReachable();
     requireInvariant reachableInList();
+    requireInvariant entryZeroIffNextZero();
     require other != toAdd;
     bool isOwnerOtherBefore = isOwner(other);
     addOwnerWithThreshold(e, toAdd, threshold);
@@ -335,6 +370,7 @@ rule removeOwnerChangesOwners {
     requireInvariant reach_invariant();
     requireInvariant inListReachable();
     requireInvariant reachableInList();
+    requireInvariant entryZeroIffNextZero();
     require other != toRemove;
     bool isOwnerOtherBefore = isOwner(other);
     removeOwner(e, prevOwner, toRemove, threshold);
@@ -354,6 +390,7 @@ rule swapOwnerChangesOwners {
     requireInvariant reach_invariant();
     requireInvariant inListReachable();
     requireInvariant reachableInList();
+    requireInvariant entryZeroIffNextZero();
     require other != oldOwner && other != newOwner;
     bool isOwnerOtherBefore = isOwner(other);
     bool isOwnerOldBefore = isOwner(oldOwner);
@@ -363,4 +400,29 @@ rule swapOwnerChangesOwners {
     assert isOwnerOldBefore && !isOwner(oldOwner), "swapOwner should remove old owner";
     assert !isOwnerNewBefore && isOwner(newOwner), "swapOwner should add new owner";
     assert isOwner(other) == isOwnerOtherBefore, "swapOwner should not remove or add other owners";
+}
+
+rule setSignatureTypeMaskChangesOnlyMask {
+    address other;
+    address owner;
+    uint256 mask;
+    env e;
+
+    requireInvariant reach_null();
+    requireInvariant reach_invariant();
+    requireInvariant inListReachable();
+    requireInvariant reachableInList();
+    requireInvariant entryZeroIffNextZero();
+    require other != owner;
+    bool isOwnerBefore = isOwner(owner);
+    bool isOwnerOtherBefore = isOwner(other);
+    uint256 maskOtherBefore = getSignatureTypeMask(other);
+    address nextBefore = ghostOwners[owner];
+    setSignatureTypeMask(e, owner, mask);
+
+    assert isOwnerBefore && isOwner(owner), "setSignatureTypeMask should only succeed for owners";
+    assert getSignatureTypeMask(owner) == mask, "setSignatureTypeMask should set the mask";
+    assert ghostOwners[owner] == nextBefore, "setSignatureTypeMask should not change the list";
+    assert isOwner(other) == isOwnerOtherBefore, "setSignatureTypeMask should not remove or add other owners";
+    assert getSignatureTypeMask(other) == maskOtherBefore, "setSignatureTypeMask should not change other masks";
 }

@@ -399,4 +399,130 @@ describe("OwnerManager", () => {
             await expect(safe.changeThreshold(1)).to.be.revertedWith("GS031");
         });
     });
+
+    describe("setSignatureTypeMask", () => {
+        it("can only be called from Safe itself", async () => {
+            const {
+                safe,
+                signers: [user1],
+            } = await setupTests();
+            await expect(safe.setSignatureTypeMask(user1.address, 1)).to.be.revertedWith("GS031");
+        });
+
+        it("can not set the mask of a non-owner", async () => {
+            const {
+                safe,
+                signers: [user1, user2],
+            } = await setupTests();
+            await expect(executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [user2.address, 1], [user1])).to.revertedWith(
+                "GS203",
+            );
+        });
+
+        it("can not set the mask of the sentinel", async () => {
+            const {
+                safe,
+                signers: [user1],
+            } = await setupTests();
+            await expect(executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [AddressOne, 1], [user1])).to.revertedWith(
+                "GS203",
+            );
+        });
+
+        it("can not set unknown signature type flags", async () => {
+            const {
+                safe,
+                signers: [user1],
+            } = await setupTests();
+            for (const mask of [0x10, 0x11, 1n << 255n]) {
+                await expect(
+                    executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [user1.address, mask], [user1]),
+                ).to.revertedWith("GS206");
+            }
+        });
+
+        it("can not block all signature types", async () => {
+            const {
+                safe,
+                signers: [user1],
+            } = await setupTests();
+            await expect(
+                executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [user1.address, 0x0f], [user1]),
+            ).to.revertedWith("GS206");
+        });
+
+        it("sets the mask and emits event", async () => {
+            const {
+                safe,
+                signers: [user1],
+            } = await setupTests();
+            await expect(await safe.getSignatureTypeMask(user1.address)).to.eq(0n);
+
+            await expect(executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [user1.address, 0x0b], [user1]))
+                .to.emit(safe, "ChangedSignatureTypeMask")
+                .withArgs(user1.address, 0x0b);
+            await expect(await safe.getSignatureTypeMask(user1.address)).to.eq(0x0bn);
+
+            // The mask can also be cleared again.
+            await expect(executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [user1.address, 0], [user1]))
+                .to.emit(safe, "ChangedSignatureTypeMask")
+                .withArgs(user1.address, 0);
+            await expect(await safe.getSignatureTypeMask(user1.address)).to.eq(0n);
+        });
+
+        it("does not change the owners", async () => {
+            const {
+                signers: [user1, user2, user3],
+            } = await setupTests();
+            const safe = await getSafe({ owners: [user1.address, user2.address, user3.address], threshold: 1 });
+
+            await executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [user2.address, 0x0e], [user1]);
+            await expect(await safe.getOwners()).to.be.deep.eq([user1.address, user2.address, user3.address]);
+            await expect(await safe.getSignatureTypeMask(user1.address)).to.eq(0n);
+            await expect(await safe.getSignatureTypeMask(user2.address)).to.eq(0x0en);
+            await expect(await safe.getSignatureTypeMask(user3.address)).to.eq(0n);
+        });
+
+        it("is kept when other owners are added, removed or swapped", async () => {
+            const {
+                signers: [user1, user2, user3, user4],
+            } = await setupTests();
+            const safe = await getSafe({ owners: [user1.address, user2.address, user3.address], threshold: 1 });
+
+            await executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [user1.address, 0x01], [user1]);
+            await executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [user2.address, 0x02], [user1]);
+
+            // `user1` is the previous owner of `user2` in the list, so its next pointer is updated without changing its mask.
+            await executeContractCallWithSigners(safe, safe, "swapOwner", [user1.address, user2.address, user4.address], [user1]);
+            await expect(await safe.getOwners()).to.be.deep.eq([user1.address, user4.address, user3.address]);
+            await expect(await safe.getSignatureTypeMask(user1.address)).to.eq(0x01n);
+
+            await executeContractCallWithSigners(safe, safe, "removeOwner", [user1.address, user4.address, 1], [user1]);
+            await expect(await safe.getOwners()).to.be.deep.eq([user1.address, user3.address]);
+            await expect(await safe.getSignatureTypeMask(user1.address)).to.eq(0x01n);
+
+            await executeContractCallWithSigners(safe, safe, "addOwnerWithThreshold", [user2.address, 1], [user1]);
+            await expect(await safe.getOwners()).to.be.deep.eq([user2.address, user1.address, user3.address]);
+            await expect(await safe.getSignatureTypeMask(user1.address)).to.eq(0x01n);
+        });
+
+        it("is cleared when the owner is removed or swapped out", async () => {
+            const {
+                signers: [user1, user2, user3],
+            } = await setupTests();
+            const safe = await getSafe({ owners: [user1.address, user2.address], threshold: 1 });
+
+            await executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [user2.address, 0x0e], [user1]);
+            await executeContractCallWithSigners(safe, safe, "removeOwner", [user1.address, user2.address, 1], [user1]);
+            await expect(await safe.getSignatureTypeMask(user2.address)).to.eq(0n);
+            await executeContractCallWithSigners(safe, safe, "addOwnerWithThreshold", [user2.address, 1], [user1]);
+            await expect(await safe.getSignatureTypeMask(user2.address)).to.eq(0n);
+
+            // The new owner does not inherit the mask of the owner it replaces.
+            await executeContractCallWithSigners(safe, safe, "setSignatureTypeMask", [user2.address, 0x0e], [user1]);
+            await executeContractCallWithSigners(safe, safe, "swapOwner", [AddressOne, user2.address, user3.address], [user1]);
+            await expect(await safe.getSignatureTypeMask(user2.address)).to.eq(0n);
+            await expect(await safe.getSignatureTypeMask(user3.address)).to.eq(0n);
+        });
+    });
 });

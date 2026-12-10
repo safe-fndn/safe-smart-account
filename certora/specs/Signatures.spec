@@ -8,6 +8,8 @@ methods {
     // harnessed
     function signatureSplitPublic(bytes,uint256) external returns (uint8,bytes32,bytes32) envfree;
     function getCurrentOwner(bytes32, uint8, bytes32, bytes32) external returns (address) envfree;
+    function getSignatureType(uint8) external returns (uint256) envfree;
+    function getSignatureTypeMask(address) external returns (uint256) envfree;
     function getTransactionHashPublic(address, uint256, bytes, Enum.Operation, uint256, uint256, uint256, address, address, uint256) external returns (bytes32) envfree;
     // needed for the getTransactionHash ghost for the execTransaction <> signatures rule
 
@@ -76,6 +78,23 @@ rule checkSignatures() {
     bool successAB = !lastReverted;
 
     assert (successA && successB) <=> successAB, "checkNSignatures called twice separately must be equivalent to checkSignatures";
+}
+
+// a signature of a type that is blocked by the signature type mask of its owner is rejected
+// Note that this rule needs precise bitwise operations (the mask check `&`s with a non-constant operand), which are too
+// expensive for the other rules in this spec, so it is run separately with `signaturesMask.conf`.
+rule blockedSignatureTypeIsRejected() {
+    bytes32 dataHash;
+    address executor;
+    bytes signatures;
+    uint8 v; bytes32 r; bytes32 s;
+    v, r, s = signatureSplitPublic(signatures, 0);
+    address owner = getCurrentOwner(dataHash, v, r, s);
+    require getSignatureTypeMask(owner) & getSignatureType(v) != 0;
+
+    checkNSignatures@withrevert(executor, dataHash, signatures, 1);
+
+    assert lastReverted, "signature with a blocked type must be rejected";
 }
 
 // This rule doesn't run because of a prover error at the moment.

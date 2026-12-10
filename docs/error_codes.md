@@ -47,6 +47,9 @@
 - `GS026`: Invalid owner provided
   - **Why:** An invalid or duplicate owner was found in the signatures array, or the hash was calculated with a different nonce than expected.
   - **How to debug/solve:** Ensure each owner is unique and valid, the signatures are sorted by owner, and the correct nonce is used for the transaction hash.
+- `GS027`: Signature type not allowed for owner
+  - **Why:** The owner provided a signature with a type that is blocked by its signature type mask.
+  - **How to debug/solve:** Use a signature type that the owner is allowed to use (see `getSignatureTypeMask`), or change the owner's mask with `setSignatureTypeMask`.
 
 ### General auth related
 - `GS030`: Only owners can approve a hash
@@ -90,14 +93,17 @@
   - **Why:** The signature threshold is zero or not set.
   - **How to debug/solve:** Set threshold > 0.
 - `GS203`: Invalid owner address provided
-  - **Why:** Owner is 0x0, sentinel, the contract itself, or a duplicate.
-  - **How to debug/solve:** Ensure owner addresses are unique, not 0x0, not 0x1, and not the Safe address.
+  - **Why:** Owner is 0x0, sentinel, the contract itself, or a duplicate. When setting a signature type mask, the address is not an owner.
+  - **How to debug/solve:** Ensure owner addresses are unique, not 0x0, not 0x1, and not the Safe address. Only set signature type masks for existing owners.
 - `GS204`: Address is already an owner
   - **Why:** Attempt to add an owner that already exists.
   - **How to debug/solve:** Ensure the owner was not previously added.
 - `GS205`: Invalid prevOwner, owner pair provided
   - **Why:** The prevOwner and owner pair do not match when removing or swapping an owner.
   - **How to debug/solve:** Ensure prevOwner actually points to owner.
+- `GS206`: Invalid signature type mask provided
+  - **Why:** The signature type mask has bits set that do not correspond to a signature type, or blocks all signature types (`0x0f`), which would effectively disable the owner.
+  - **How to debug/solve:** Only set bits in `0x0f` (contract `0x01`, approved hash `0x02`, EIP-712 `0x04`, `eth_sign` `0x08`), leaving at least one signature type allowed. To disable an owner, remove it with `removeOwner` instead.
 
 ### Guard management related
 - `GS300`: Transaction Guard does not implement IERC165
