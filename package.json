@@ -60,7 +60,6 @@
         "@nomicfoundation/hardhat-toolbox": "^6.1.2",
         "@openzeppelin/contracts": "^3.4.2",
         "@safe-global/mock-contract": "^4.1.0",
-        "@safe-global/safe-singleton-factory": "^2.0.0",
         "@types/chai": "^4.3.20",
         "@types/mocha": "^10.0.10",
         "@types/node": "^24.19.3",
