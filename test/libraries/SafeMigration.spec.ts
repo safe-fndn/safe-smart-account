@@ -21,7 +21,7 @@ const GUARD_STORAGE_SLOT = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbd
 
 const migrationPaths = [
     {
-        testSuiteName: "1.3.0 to latest (1.5.0)",
+        testSuiteName: "1.3.0 to latest (1.6.0)",
         from: {
             safeDeploymentData: deploymentData.safe130,
             safeL2DeploymentData: deploymentData.safe130l2,
@@ -43,10 +43,20 @@ const migrationPaths = [
         },
     },
     {
-        testSuiteName: "1.4.1 to latest (1.5.0)",
+        testSuiteName: "1.4.1 to latest (1.6.0)",
         from: {
             safeDeploymentData: deploymentData.safe141,
             safeL2DeploymentData: deploymentData.safe141l2,
+        },
+        latest: true,
+    },
+    {
+        testSuiteName: "1.5.0 to latest (1.6.0)",
+        from: {
+            safeDeploymentData: deploymentData.safe150,
+            safeL2DeploymentData: deploymentData.safe150l2,
+            // Since 1.5.0, the Safe propagates the revert reason of a failed transaction instead of `GS013`.
+            propagatesRevertReasons: true,
         },
         latest: true,
     },
@@ -94,6 +104,10 @@ describe("SafeMigration Library", () => {
         let COMPATIBILITY_FALLBACK_HANDLER_ADDRESS: string | undefined;
 
         describe(testSuiteName, () => {
+            const notDelegateCallError =
+                "propagatesRevertReasons" in from && from.propagatesRevertReasons
+                    ? "Migration should only be called via delegatecall"
+                    : "GS013";
             const setupTests = deployments.createFixture(async ({ deployments }) => {
                 await deployments.fixture();
                 const signers = await ethers.getSigners();
@@ -162,7 +176,7 @@ describe("SafeMigration Library", () => {
                     } = await setupTests();
                     await expect(
                         executeContractCallWithSigners(safe, migration, "migrateSingleton", [], [user1], false),
-                    ).to.be.revertedWith("GS013");
+                    ).to.be.revertedWith(notDelegateCallError);
                 });
 
                 it("migrates the singleton", async () => {
@@ -218,7 +232,7 @@ describe("SafeMigration Library", () => {
                     } = await setupTests();
                     await expect(
                         executeContractCallWithSigners(safe, migration, "migrateWithFallbackHandler", [], [user1], false),
-                    ).to.be.revertedWith("GS013");
+                    ).to.be.revertedWith(notDelegateCallError);
                 });
 
                 it("migrates the singleton", async () => {
@@ -276,7 +290,7 @@ describe("SafeMigration Library", () => {
                     } = await setupTests();
                     await expect(
                         executeContractCallWithSigners(safe, migration, "migrateL2Singleton", [], [user1], false),
-                    ).to.be.revertedWith("GS013");
+                    ).to.be.revertedWith(notDelegateCallError);
                 });
 
                 it("migrates the singleton", async () => {
@@ -332,7 +346,7 @@ describe("SafeMigration Library", () => {
                     } = await setupTests();
                     await expect(
                         executeContractCallWithSigners(safe, migration, "migrateL2WithFallbackHandler", [], [user1], false),
-                    ).to.be.revertedWith("GS013");
+                    ).to.be.revertedWith(notDelegateCallError);
                 });
 
                 it("migrates the singleton", async () => {

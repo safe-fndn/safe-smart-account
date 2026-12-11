@@ -53,7 +53,7 @@ contract Safe is
     /**
      * @inheritdoc ISafe
      */
-    string public constant override VERSION = "1.5.0";
+    string public constant override VERSION = "1.6.0";
 
     /**
      * @dev The precomputed EIP-712 domain separator hash for Safe typed data hashing and signing.
