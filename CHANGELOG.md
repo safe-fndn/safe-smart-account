@@ -34,6 +34,12 @@ Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
 `LeanSphincs` verifies leanSPHINCS signatures, a hash-based (post-quantum) signature scheme. It is vendored verbatim from the official [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository (commit `dbf0510`, `evm/src/LeanSphincs.sol`) to `vendor/lean-sphincs`, under its own license (MIT or Apache-2.0), and compiled with its own compiler settings (Solidity 0.8.39, `viaIR`, optimizer with 1,000,000 runs, `cancun`) to the same bytecode as the official build, so that it has the same `CREATE2` address whether it is deployed from that repository or from this one.
 
+#### Add the leanSPHINCS signer and signer factory
+
+`LeanSphincsSigner` is an EIP-1271 signer for a leanSPHINCS public key, to use as a post-quantum owner of a Safe (a contract signature). It verifies signatures with the leanSPHINCS verifier, of the 32-byte hash followed by a 4-byte suffix (leanSPHINCS signs 36-byte messages). It implements both `isValidSignature(bytes32,bytes)` and the legacy `isValidSignature(bytes,bytes)` (over `keccak256` of the data), so it can also be an owner of Safe v1.3.0 and v1.4.1.
+
+`LeanSphincsSignerFactory` deploys signers with `CREATE2`, so that each public key has exactly one signer address, which can be computed before it is deployed (`getSigner`). Only use signers created by the factory as Safe owners: a public key behind two different signer contracts would count as two owners towards the threshold.
+
 # Version 1.5.0
 
 ## Compiler settings
