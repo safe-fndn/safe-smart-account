@@ -3,11 +3,9 @@ import type { HardhatUserConfig, HttpNetworkUserConfig } from "hardhat/types";
 import { subtask } from "hardhat/config";
 import { TASK_COMPILE_GET_REMAPPINGS, TASK_COMPILE_SOLIDITY_GET_SOURCE_NAMES } from "hardhat/builtin-tasks/task-names";
 import "hardhat-deploy";
-import type { DeterministicDeploymentInfo } from "hardhat-deploy/dist/types";
 import dotenv from "dotenv";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
-import { getSingletonFactoryInfo } from "@safe-global/safe-singleton-factory";
 
 import "./src/tasks/local_verify";
 import "./src/tasks/deploy_contracts";
@@ -51,21 +49,6 @@ if (PK) {
     };
 }
 const soliditySettings = SOLIDITY_SETTINGS ? JSON.parse(SOLIDITY_SETTINGS) : undefined;
-
-const deterministicDeployment = (network: string): DeterministicDeploymentInfo => {
-    const info = getSingletonFactoryInfo(parseInt(network));
-    if (!info) {
-        throw new Error(
-            `Safe factory not found for network ${network}. You can request a new deployment at https://github.com/safe-global/safe-singleton-factory.`,
-        );
-    }
-    return {
-        factory: info.address,
-        deployer: info.signerAddress,
-        funding: `${BigInt(info.gasLimit) * BigInt(info.gasPrice)}`,
-        signedTx: info.transaction,
-    };
-};
 
 // The leanSPHINCS verifier is vendored verbatim in `vendor/lean-sphincs` and compiled with its own compiler settings (from
 // upstream `evm/foundry.toml`), to the same bytecode as the official build, including the metadata hash. The metadata
@@ -144,7 +127,6 @@ const userConfig: HardhatUserConfig = {
               }
             : {}),
     },
-    deterministicDeployment,
     namedAccounts: {
         deployer: 0,
     },

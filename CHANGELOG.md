@@ -52,6 +52,12 @@ Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
 **Breaking change**: `ExtensibleFallbackHandler.isValidSignature` no longer accepts plain owner signatures, even for domains with the `OwnerSignatureVerifier` set; it now reverts with `Signature not supported` for any non-empty signature that is not handled by a domain verifier. Safes that need off-chain owner signatures for every hash can keep using the `ExtensibleFallbackHandler` v1.5.0 or `CompatibilityFallbackHandler`.
 
+#### Deploy with the EIP-7997 deterministic deployment factory
+
+The contracts are now deployed through the [EIP-7997](https://eips.ethereum.org/EIPS/eip-7997) deterministic deployment factory (`0x4e59b44847b379578588920cA78FbF26c0B4956C`) instead of the [Safe Singleton Factory](https://github.com/safe-global/safe-singleton-factory). The Safe Singleton Factory is deployed to each new network with a transaction signed by a secp256k1 key, so whoever controls (or can forge signatures for) that key can deploy different code to the expected addresses. The deployment task refuses to deploy unless the code at the factory address is the runtime code required by EIP-7997. In particular, it doesn't deploy the factory itself on networks where it doesn't exist yet, since its keyless deployment transaction is also signed with secp256k1.
+
+**Breaking change**: All contracts are deployed to different addresses than they would be with the Safe Singleton Factory.
+
 # Version 1.5.0
 
 ## Compiler settings
