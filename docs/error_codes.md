@@ -96,11 +96,11 @@
     - **Why:** The signature threshold is zero or not set.
     - **How to debug/solve:** Set threshold > 0.
 - `GS203`: Invalid owner address provided
-    - **Why:** Owner is 0x0, sentinel, the contract itself, or a duplicate.
-    - **How to debug/solve:** Ensure owner addresses are unique, not 0x0, not 0x1, and not the Safe address.
+    - **Why:** Owner is 0x0, sentinel, or the contract itself.
+    - **How to debug/solve:** Ensure owner addresses are not 0x0, not 0x1, and not the Safe address.
 - `GS204`: Address is already an owner
-    - **Why:** Attempt to add an owner that already exists.
-    - **How to debug/solve:** Ensure the owner was not previously added.
+    - **Why:** Attempt to add an owner that already exists, or duplicate owners provided during setup.
+    - **How to debug/solve:** Ensure the owner was not previously added, and that owner addresses are unique.
 - `GS205`: Invalid prevOwner, owner pair provided
     - **Why:** The prevOwner and owner pair do not match when removing or swapping an owner.
     - **How to debug/solve:** Ensure prevOwner actually points to owner.

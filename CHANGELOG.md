@@ -28,7 +28,7 @@ Approved hash signatures (`v = 1`) from the executor were previously not bound t
 
 Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
-`TokenCallbackHandler` (and therefore `CompatibilityFallbackHandler`) and `ExtensibleFallbackHandler` now return `true` from `supportsInterface` for `type(ISafe).interfaceId` (`0xb67d8730`). Since the Safe forwards `supportsInterface` calls to its fallback handler, this makes it possible to detect Safes using one of these handlers with ERC-165. This is best effort only: the fallback handlers cannot know whether the account they handle calls for actually implements `ISafe`, and make no such guarantee. In particular, it does not prove that an account is a Safe, as any contract can use these fallback handlers or claim to support the interface. Note also that the interface ID is computed only from the functions declared in `ISafe` itself, excluding inherited interfaces.
+`MinimalFallbackHandler` (and therefore `CompatibilityFallbackHandler`) and `ExtensibleFallbackHandler` now return `true` from `supportsInterface` for `type(ISafe).interfaceId` (`0xb67d8730`). Since the Safe forwards `supportsInterface` calls to its fallback handler, this makes it possible to detect Safes using one of these handlers with ERC-165. This is best effort only: the fallback handlers cannot know whether the account they handle calls for actually implements `ISafe`, and make no such guarantee. In particular, it does not prove that an account is a Safe, as any contract can use these fallback handlers or claim to support the interface. Note also that the interface ID is computed only from the functions declared in `ISafe` itself, excluding inherited interfaces.
 
 #### Add `MinimalFallbackHandler`
 
@@ -59,6 +59,33 @@ The contracts are now deployed through the [EIP-7997](https://eips.ethereum.org/
 Note that Safe v1.3.0 with the v1.3.0 `CompatibilityFallbackHandler` passes the raw message to contract owners when verifying message signatures, and not the `SafeMessage` hash, so the signed data does not include the Safe address or the chain ID. A message signature from a signer for one such Safe can therefore be reused for any other such Safe, on any chain, where the signer meets the threshold. A Safe v1.3.0 should switch to the v1.4.1 `CompatibilityFallbackHandler`, or only approve messages on-chain with `SignMessageLib`, when using a leanSPHINCS signer as an owner. Transaction signatures are not affected.
 
 `LeanSphincsSignerFactory` deploys signers with `CREATE2`, so that each public key has exactly one signer address, which can be computed before it is deployed (`getSigner`). Only use signers created by the factory as Safe owners: a public key behind two different signer contracts would count as two owners towards the threshold.
+
+#### Change owner management error codes
+
+The owner checks in `OwnerManager` are now shared between `setup`, `addOwnerWithThreshold`, `removeOwner` and `swapOwner` ([#998](https://github.com/safe-fndn/safe-smart-account/pull/998) and [#1062](https://github.com/safe-fndn/safe-smart-account/pull/1062)), which changes the error codes for some invalid owners:
+
+- `setup` with duplicate consecutive owners (for example `[a, a]`), or with the sentinel as the first owner, now reverts with `GS204` instead of `GS203`.
+- `removeOwner` and `swapOwner` with the Safe itself as the owner to remove now revert with `GS203` instead of `GS205`.
+
+#### Add `proxyCreationCodehash` to `SafeProxyFactory`
+
+PR: [#1019](https://github.com/safe-fndn/safe-smart-account/pull/1019)
+
+`SafeProxyFactory.proxyCreationCodehash(singleton)` returns the hash of the `SafeProxy` creation code for a singleton, including its constructor argument, which can be used to compute proxy addresses.
+
+#### Fix the revert data length in `CompatibilityFallbackHandler.simulate`
+
+PR: [#1123](https://github.com/safe-fndn/safe-smart-account/pull/1123)
+
+When the simulated call reverts, `simulate` now reverts with exactly the revert data of the call. Previously, the revert data had 32 additional bytes at the end.
+
+#### Changes for contracts that inherit from the Safe contracts
+
+**Breaking change**: The following changes break contracts that inherit from the Safe contracts, or that import from their source files:
+
+- Functions that are not called internally are now `external` instead of `public` ([#1160](https://github.com/safe-fndn/safe-smart-account/pull/1160)), so child contracts can no longer call them internally.
+- `Enum.sol` is moved from `contracts/libraries` to `contracts/interfaces`, and `ErrorMessage.sol` from `contracts/libraries` to `contracts/common` ([#1062](https://github.com/safe-fndn/safe-smart-account/pull/1062)).
+- The `FALLBACK_HANDLER_STORAGE_SLOT`, `GUARD_STORAGE_SLOT` and `MODULE_GUARD_STORAGE_SLOT` constants are now file-level constants in `contracts/libraries/SafeStorage.sol` instead of contract constants ([#979](https://github.com/safe-fndn/safe-smart-account/pull/979)), so they must be imported from there.
 
 # Version 1.5.0
 
