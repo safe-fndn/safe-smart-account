@@ -30,6 +30,10 @@ Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
 `TokenCallbackHandler` (and therefore `CompatibilityFallbackHandler`) and `ExtensibleFallbackHandler` now return `true` from `supportsInterface` for `type(ISafe).interfaceId` (`0xb67d8730`). Since the Safe forwards `supportsInterface` calls to its fallback handler, this makes it possible to detect Safes using one of these handlers with ERC-165. This is best effort only: the fallback handlers cannot know whether the account they handle calls for actually implements `ISafe`, and make no such guarantee. In particular, it does not prove that an account is a Safe, as any contract can use these fallback handlers or claim to support the interface. Note also that the interface ID is computed only from the functions declared in `ISafe` itself, excluding inherited interfaces.
 
+#### Add the leanSPHINCS signature verifier
+
+`LeanSphincs` verifies leanSPHINCS signatures, a hash-based (post-quantum) signature scheme. It is vendored verbatim from the official [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository (commit `dbf0510`, `evm/src/LeanSphincs.sol`) to `vendor/lean-sphincs`, under its own license (MIT or Apache-2.0), and compiled with its own compiler settings (Solidity 0.8.39, `viaIR`, optimizer with 1,000,000 runs, `cancun`) to the same bytecode as the official build, so that it has the same `CREATE2` address whether it is deployed from that repository or from this one.
+
 # Version 1.5.0
 
 ## Compiler settings

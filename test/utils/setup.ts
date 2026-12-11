@@ -240,6 +240,13 @@ export const getSignMessageLib = async () => {
     return SignMessageLib;
 };
 
+export const getLeanSphincs = async () => {
+    const LeanSphincsDeployment = await deployments.get("LeanSphincs");
+    const LeanSphincs = await hre.ethers.getContractAt("LeanSphincs", LeanSphincsDeployment.address);
+
+    return LeanSphincs;
+};
+
 export const getAbi = async (name: string) => {
     const artifact = await hre.artifacts.readArtifact(name);
     if (!artifact) {
