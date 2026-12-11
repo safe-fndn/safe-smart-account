@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 pragma solidity >=0.7.0 <0.9.0;
 
+import {CodeChecker} from "./../common/CodeChecker.sol";
 import {SafeProxy} from "./SafeProxy.sol";
 
 /**
@@ -8,7 +9,7 @@ import {SafeProxy} from "./SafeProxy.sol";
  * @notice Atomically create and initialize Safe smart accounts.
  * @author Stefan George - @Georgi87
  */
-contract SafeProxyFactory {
+contract SafeProxyFactory is CodeChecker {
     /**
      * @notice A new Safe proxy was created.
      * @param proxy The address of the created proxy.
@@ -52,7 +53,7 @@ contract SafeProxyFactory {
      * @return proxy Address of the new proxy contract.
      */
     function deployProxy(address _singleton, bytes memory initializer, bytes32 salt) internal returns (SafeProxy proxy) {
-        require(isContract(_singleton), "Singleton contract not deployed");
+        require(hasCode(_singleton), "Singleton contract not deployed");
 
         bytes memory deploymentData = abi.encodePacked(type(SafeProxy).creationCode, uint256(uint160(_singleton)));
         /* solhint-disable no-inline-assembly */
@@ -150,26 +151,6 @@ contract SafeProxyFactory {
         proxy = deployProxy(_singleton, initializer, salt);
         emit ProxyCreation(proxy, _singleton);
         emit ChainSpecificProxyCreationL2(proxy, _singleton, initializer, saltNonce, chainId);
-    }
-
-    /**
-     * @notice Best-effort check of whether an address corresponds to a contract or an externally owned account (EOA).
-     * @dev This function relies on the `EXTCODESIZE` assembly opcode to determine whether an address is a contract.
-     *      It may return incorrect results in some edge cases (for example, during contract creation).
-     * @param account The address of the account to be checked.
-     * @return A boolean value indicating whether the address has code (true) or not (false).
-     */
-    function isContract(address account) internal view returns (bool) {
-        uint256 size;
-        /* solhint-disable no-inline-assembly */
-        /// @solidity memory-safe-assembly
-        assembly {
-            size := extcodesize(account)
-        }
-        /* solhint-enable no-inline-assembly */
-
-        // If the code size is greater than 0, it appears to be a contract; otherwise, it appears to be an EOA.
-        return size > 0;
     }
 
     /**

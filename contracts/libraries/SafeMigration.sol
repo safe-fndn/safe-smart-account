@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 pragma solidity >=0.7.0 <0.9.0;
 
+import {CodeChecker} from "./../common/CodeChecker.sol";
 import {ISafe} from "./../interfaces/ISafe.sol";
 import {SafeStorage} from "./../libraries/SafeStorage.sol";
 
@@ -14,7 +15,7 @@ import {SafeStorage} from "./../libraries/SafeStorage.sol";
  *      to the migration functions only via delegatecall.
  * @author @safe-global/safe-protocol
  */
-contract SafeMigration is SafeStorage {
+contract SafeMigration is SafeStorage, CodeChecker {
     /**
      * @notice Address of this contract.
      */
@@ -97,24 +98,5 @@ contract SafeMigration is SafeStorage {
     function migrateL2WithFallbackHandler() external onlyDelegateCall {
         migrateL2Singleton();
         ISafe(payable(address(this))).setFallbackHandler(SAFE_FALLBACK_HANDLER);
-    }
-
-    /**
-     * @notice Checks whether an account has code.
-     * @dev This function relies on the `EXTCODESIZE` assembly opcode to determine whether an address has code.
-     *      It does not reliably determine whether or not an address is a smart contract or an EOA.
-     * @param account The address of the account to be checked.
-     * @return A boolean value indicating whether the address has code (true) or not (false).
-     */
-    function hasCode(address account) internal view returns (bool) {
-        uint256 size;
-        /* solhint-disable no-inline-assembly */
-        /// @solidity memory-safe-assembly
-        assembly {
-            size := extcodesize(account)
-        }
-        /* solhint-enable no-inline-assembly */
-
-        return size > 0;
     }
 }
