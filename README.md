@@ -82,13 +82,13 @@ The resulting addresses should be the same on all networks.
 
 Note: Addresses will vary if contract code is changed or a different Solidity version is used.
 
-#### Replay protection ([EIP-155](https://eips.ethereum.org/EIPS/eip-155))
+#### Deterministic deployment factory
 
-Some networks require replay protection, making it incompatible with the default deployment process as it relies on a presigned transaction without replay protection (see <https://github.com/Arachnid/deterministic-deployment-proxy>).
+The contracts are deployed with `CREATE2` through the [EIP-7997](https://eips.ethereum.org/EIPS/eip-7997) deterministic deployment factory at `0x4e59b44847b379578588920cA78FbF26c0B4956C`, so that they have the same addresses on all networks.
 
-Safe Smart Account contracts use a different deterministic deployment proxy (<https://github.com/safe-global/safe-singleton-factory>). To make sure that the latest version of this package is installed, run `npm i --save-dev @safe-global/safe-singleton-factory` before deployment. For more information, including deploying the factory to a new network, please refer to the factory repository.
+The deployment fails on networks where the factory doesn't exist, or where the code at its address isn't the runtime code required by EIP-7997. The factory's keyless deployment transaction (see <https://github.com/Arachnid/deterministic-deployment-proxy>) is signed with secp256k1, so anyone able to forge secp256k1 signatures could deploy a different contract at the factory address first. Only deploy to networks where the factory is a predeploy or is already deployed.
 
-Note: This will result in different addresses compared to hardhat's default deterministic deployment process.
+Note: Versions up to 1.5.0 were deployed with the [Safe Singleton Factory](https://github.com/safe-global/safe-singleton-factory), so their addresses differ.
 
 ### Verify contract
 
