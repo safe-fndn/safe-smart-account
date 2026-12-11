@@ -1,5 +1,7 @@
 import "@nomicfoundation/hardhat-toolbox";
 import type { HardhatUserConfig, HttpNetworkUserConfig } from "hardhat/types";
+import { subtask } from "hardhat/config";
+import { TASK_COMPILE_GET_REMAPPINGS, TASK_COMPILE_SOLIDITY_GET_SOURCE_NAMES } from "hardhat/builtin-tasks/task-names";
 import "hardhat-deploy";
 import type { DeterministicDeploymentInfo } from "hardhat-deploy/dist/types";
 import dotenv from "dotenv";
@@ -65,6 +67,24 @@ const deterministicDeployment = (network: string): DeterministicDeploymentInfo =
     };
 };
 
+// The leanSPHINCS verifier is vendored verbatim in `vendor/lean-sphincs` and compiled with its own compiler settings (from
+// upstream `evm/foundry.toml`), to the same bytecode as the official build, including the metadata hash. The metadata
+// includes the source unit name, `src/LeanSphincs.sol` in the upstream Foundry project, so the file is compiled under that
+// name. Hardhat applies its remappings when reading files, without passing them to `solc`, so they don't end up in the
+// metadata. See `vendor/lean-sphincs/README.md`.
+const LEAN_SPHINCS_SOURCE = "src/LeanSphincs.sol";
+const LEAN_SPHINCS_PATH = "vendor/lean-sphincs/src/LeanSphincs.sol";
+
+subtask(TASK_COMPILE_SOLIDITY_GET_SOURCE_NAMES).setAction(async (args, _, runSuper) => {
+    const sourceNames: string[] = await runSuper(args);
+    return [...sourceNames, LEAN_SPHINCS_SOURCE];
+});
+
+subtask(TASK_COMPILE_GET_REMAPPINGS).setAction(async (args, _, runSuper) => {
+    const remappings: Record<string, string> = await runSuper(args);
+    return { ...remappings, [LEAN_SPHINCS_SOURCE]: LEAN_SPHINCS_PATH };
+});
+
 const userConfig: HardhatUserConfig = {
     paths: {
         artifacts: "build/artifacts",
@@ -81,6 +101,16 @@ const userConfig: HardhatUserConfig = {
             { version: SOLIDITY_VERSION ?? DEFAULT_SOLIDITY_VERSION, settings: soliditySettings },
             { version: DEFAULT_SOLIDITY_VERSION },
         ],
+        overrides: {
+            [LEAN_SPHINCS_SOURCE]: {
+                version: "0.8.39",
+                settings: {
+                    optimizer: { enabled: true, runs: 1000000 },
+                    evmVersion: "cancun",
+                    viaIR: true,
+                },
+            },
+        },
     },
     networks: {
         hardhat: {
