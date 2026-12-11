@@ -33,7 +33,7 @@ describe("Upgrade from Safe 1.1.1", () => {
         const data = ChangeMasterCopyInterface.encodeFunctionData("changeMasterCopy", [singleton150]);
         const tx = buildSafeTransaction({ to: await safe.getAddress(), data, nonce });
         await executeTx(safe, tx, [await safeApproveHash(user1, safe, tx, true)]);
-        expect(await safe.VERSION()).to.be.eq("1.5.0");
+        expect(await safe.VERSION()).to.be.eq("1.6.0");
 
         return {
             migratedSafe: safe,
