@@ -30,6 +30,12 @@ Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
 `TokenCallbackHandler` (and therefore `CompatibilityFallbackHandler`) and `ExtensibleFallbackHandler` now return `true` from `supportsInterface` for `type(ISafe).interfaceId` (`0xb67d8730`). Since the Safe forwards `supportsInterface` calls to its fallback handler, this makes it possible to detect Safes using one of these handlers with ERC-165. This is best effort only: the fallback handlers cannot know whether the account they handle calls for actually implements `ISafe`, and make no such guarantee. In particular, it does not prove that an account is a Safe, as any contract can use these fallback handlers or claim to support the interface. Note also that the interface ID is computed only from the functions declared in `ISafe` itself, excluding inherited interfaces.
 
+#### Deploy with the EIP-7997 deterministic deployment factory
+
+The contracts are now deployed through the [EIP-7997](https://eips.ethereum.org/EIPS/eip-7997) deterministic deployment factory (`0x4e59b44847b379578588920cA78FbF26c0B4956C`) instead of the [Safe Singleton Factory](https://github.com/safe-global/safe-singleton-factory). The Safe Singleton Factory is deployed to each new network with a transaction signed by a secp256k1 key, so whoever controls (or can forge signatures for) that key can deploy different code to the expected addresses. The deployment task refuses to deploy unless the code at the factory address is the runtime code required by EIP-7997. In particular, it doesn't deploy the factory itself on networks where it doesn't exist yet, since its keyless deployment transaction is also signed with secp256k1.
+
+**Breaking change**: All contracts are deployed to different addresses than they would be with the Safe Singleton Factory.
+
 # Version 1.5.0
 
 ## Compiler settings
