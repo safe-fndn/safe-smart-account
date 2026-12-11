@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 pragma solidity >=0.7.0 <0.9.0;
 
+import {CodeChecker} from "../common/CodeChecker.sol";
 import {SafeStorage} from "../libraries/SafeStorage.sol";
 
 /**
@@ -11,7 +12,7 @@ import {SafeStorage} from "../libraries/SafeStorage.sol";
  *      {SafeL2} proxies deployed, the average gas cost on L2s is significantly lower, making the
  *      current design more economically efficient overall.
  */
-contract SafeToL2Setup is SafeStorage {
+contract SafeToL2Setup is SafeStorage, CodeChecker {
     /**
      * @dev Address of the contract.
      *      This is used to ensure that the contract is only ever `DELEGATECALL`-ed.
@@ -52,7 +53,7 @@ contract SafeToL2Setup is SafeStorage {
      *
      */
     modifier onlyContract(address account) {
-        require(codeSize(account) != 0, "Account doesn't contain code");
+        require(hasCode(account), "Account doesn't contain code");
         _;
     }
 
@@ -76,18 +77,6 @@ contract SafeToL2Setup is SafeStorage {
         /// @solidity memory-safe-assembly
         assembly {
             result := chainid()
-        }
-        /* solhint-enable no-inline-assembly */
-    }
-
-    /**
-     * @notice Returns the code size of the specified account.
-     */
-    function codeSize(address account) internal view returns (uint256 result) {
-        /* solhint-disable no-inline-assembly */
-        /// @solidity memory-safe-assembly
-        assembly {
-            result := extcodesize(account)
         }
         /* solhint-enable no-inline-assembly */
     }
