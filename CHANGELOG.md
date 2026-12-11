@@ -48,6 +48,10 @@ The contracts are now deployed through the [EIP-7997](https://eips.ethereum.org/
 
 **Breaking change**: All contracts are deployed to different addresses than they would be with the Safe Singleton Factory.
 
+#### Add the leanSPHINCS signature verifier
+
+`LeanSphincs` verifies leanSPHINCS signatures, a hash-based (post-quantum) signature scheme. It is vendored verbatim from the official [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository (commit `dbf0510`, `evm/src/LeanSphincs.sol`) to `vendor/lean-sphincs`, under its own license (MIT or Apache-2.0), and compiled with its own compiler settings (Solidity 0.8.39, `viaIR`, optimizer with 1,000,000 runs, `cancun`) to the same bytecode as the official build, so that it has the same `CREATE2` address whether it is deployed from that repository or from this one.
+
 # Version 1.5.0
 
 ## Compiler settings
