@@ -2,6 +2,7 @@ import { expect } from "chai";
 import hre from "hardhat";
 import { getLeanSphincs } from "../utils/setup";
 import vectors from "../json/leanSphincsVectors.json";
+import { leanSphincsKey } from "../utils/leanSphincs";
 
 // The `keccak256` of the init code built from <https://github.com/ethereum/lean-sphincs> at `dbf0510` (`forge build`
 // in `evm`), so that `CREATE2` deployments of the official build and of this repository have the same address.
@@ -60,4 +61,26 @@ describe("LeanSphincs", () => {
             });
         });
     }
+
+    describe("test signer", () => {
+        // The seeds of the keys of the upstream vectors (`evm/gen.py`): `python_key0_*` and `python_key1_*`.
+        const seeds = [hre.ethers.hexlify(new Uint8Array(32).fill(9)), hre.ethers.hexlify(new Uint8Array(32).fill(7))];
+
+        for (const { label, P, root, m0, m1, signature } of vectors.filter(({ label }) => /^python_key\d_\d$/.test(label))) {
+            it(`reproduces the ${label} vector`, async () => {
+                const key = await leanSphincsKey(seeds[Number(label[10])]);
+                expect([key.P, key.root]).to.deep.eq([P, root]);
+                expect(await key.sign(hre.ethers.concat([m0, hre.ethers.dataSlice(m1, 0, 4)]))).to.eq(signature);
+            });
+        }
+
+        it("signs messages the verifier accepts", async () => {
+            const { verifier } = await setupTests();
+            const key = await leanSphincsKey(hre.ethers.randomBytes(32));
+            const message = hre.ethers.randomBytes(36);
+            const signature = await key.sign(message);
+            const [m0, m1] = [hre.ethers.dataSlice(message, 0, 32), hre.ethers.zeroPadBytes(hre.ethers.dataSlice(message, 32), 32)];
+            expect(await verifier.verify(key.P, key.root, m0, m1, signature)).to.be.true;
+        });
+    });
 });

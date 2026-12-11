@@ -57,6 +57,7 @@
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
+        "@kevaundray/lean-pq": "0.23.0-beta.3",
         "@nomicfoundation/hardhat-toolbox": "^6.1.2",
         "@openzeppelin/contracts": "^3.4.2",
         "@safe-global/mock-contract": "^4.1.0",
