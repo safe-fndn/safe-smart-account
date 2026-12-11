@@ -40,6 +40,18 @@ Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
 `LeanSphincsSignerFactory` deploys signers with `CREATE2`, so that each public key has exactly one signer address, which can be computed before it is deployed (`getSigner`). Only use signers created by the factory as Safe owners: a public key behind two different signer contracts would count as two owners towards the threshold.
 
+#### Add `MinimalFallbackHandler`
+
+`TokenCallbackHandler` is renamed to `MinimalFallbackHandler`, which also implements EIP-1271 `isValidSignature` for messages approved on-chain with `SignMessageLib`: it uses the same `SafeMessage` hash as `CompatibilityFallbackHandler`, but only accepts an empty signature for a message that the Safe approved, and rejects any non-empty signature. Off-chain owner signatures are not supported, so that every message a Safe signs goes through a Safe transaction, and is subject to the same checks as any other transaction (for example a transaction guard). `supportsInterface` now also reports EIP-1271 support, and the `getMessageHash`, `getMessageHashForSafe` and `encodeMessageDataForSafe` helpers are moved from `CompatibilityFallbackHandler` into `MinimalFallbackHandler`. `CompatibilityFallbackHandler` now inherits from `MinimalFallbackHandler`: its `isValidSignature` is unchanged and still accepts off-chain owner signatures, and it also reports EIP-1271 support.
+
+**Breaking change**: `TokenCallbackHandler` (contract, source file and deployment) no longer exists, and must be replaced with `MinimalFallbackHandler`.
+
+#### Disable off-chain owner signatures by default in `ExtensibleFallbackHandler`
+
+`ExtensibleFallbackHandler` now only accepts EIP-1271 signatures for messages approved on-chain with `SignMessageLib` (an empty signature) by default, like `MinimalFallbackHandler`. Off-chain owner signatures never go through a Safe transaction, so they bypass any checks the Safe enforces on its transactions (for example a transaction guard). Off-chain owner signatures can be enabled again for specific EIP-712 domains with the new `OwnerSignatureVerifier`: a Safe sets it as the verifier for a domain with `setDomainVerifier(domainSeparator, ownerSignatureVerifier)`, and owner signatures for that domain are then wrapped in the existing `safeSignature(bytes32 domainSeparator, bytes32 typeHash, bytes encodeData, bytes payload)` envelope (prefixed with the `0x5fd7e97d` selector), with the owner signatures as the `payload`. The owners sign the same `SafeMessage` hash as before, so existing signing flows only need to wrap the signatures. Domain verifiers that are already set keep working.
+
+**Breaking change**: `ExtensibleFallbackHandler.isValidSignature` no longer accepts plain owner signatures, even for domains with the `OwnerSignatureVerifier` set; it now reverts with `Signature not supported` for any non-empty signature that is not handled by a domain verifier. Safes that need off-chain owner signatures for every hash can keep using the `ExtensibleFallbackHandler` v1.5.0 or `CompatibilityFallbackHandler`.
+
 # Version 1.5.0
 
 ## Compiler settings

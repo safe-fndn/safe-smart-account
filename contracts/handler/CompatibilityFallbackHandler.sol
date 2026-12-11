@@ -2,9 +2,8 @@
 pragma solidity >=0.7.0 <0.9.0;
 
 import {ISafe} from "./../interfaces/ISafe.sol";
-import {ISignatureValidator} from "./../interfaces/ISignatureValidator.sol";
 import {Enum} from "./../interfaces/Enum.sol";
-import {TokenCallbackHandler} from "./TokenCallbackHandler.sol";
+import {MinimalFallbackHandler} from "./MinimalFallbackHandler.sol";
 
 /**
  * @title Compatibility Fallback Handler
@@ -13,13 +12,7 @@ import {TokenCallbackHandler} from "./TokenCallbackHandler.sol";
  *      Using it in other ways may cause undefined behaviour. ⚠️⚠️⚠️
  * @author Richard Meissner - @rmeissner
  */
-contract CompatibilityFallbackHandler is TokenCallbackHandler, ISignatureValidator {
-    /**
-     * @dev The precomputed EIP-712 type hash for the Safe message type.
-     *      Precomputed value of: `keccak256("SafeMessage(bytes message)")`.
-     */
-    bytes32 private constant SAFE_MSG_TYPEHASH = 0x60b3cbf8b4a223d68d641b3b6ddf9a298e7f33710cf3d3a9d1146b5a6150fbca;
-
+contract CompatibilityFallbackHandler is MinimalFallbackHandler {
     /**
      * @dev The precomputed EIP-712 type hash for the Safe transaction type.
      *      Precomputed value of: `keccak256("SafeTx(address to,uint256 value,bytes data,uint8 operation,uint256 safeTxGas,uint256 baseGas,uint256 gasPrice,address gasToken,address refundReceiver,uint256 nonce)")`.
@@ -33,39 +26,9 @@ contract CompatibilityFallbackHandler is TokenCallbackHandler, ISignatureValidat
     address internal constant SENTINEL_MODULES = address(0x1);
 
     /**
-     * @notice Returns the hash of a message to be signed by owners.
-     * @dev This function assumes that the caller is a Safe contract.
-     * @param message Raw message bytes.
-     * @return Message hash.
-     */
-    function getMessageHash(bytes memory message) public view returns (bytes32) {
-        return getMessageHashForSafe(ISafe(payable(msg.sender)), message);
-    }
-
-    /**
-     * @dev Returns the pre-image of the message hash (see {getMessageHashForSafe}).
-     * @param safe Safe to which the message is targeted.
-     * @param message Message that should be encoded.
-     * @return Encoded message.
-     */
-    function encodeMessageDataForSafe(ISafe safe, bytes memory message) public view returns (bytes memory) {
-        bytes32 safeMessageHash = keccak256(abi.encode(SAFE_MSG_TYPEHASH, keccak256(message)));
-        return abi.encodePacked(bytes1(0x19), bytes1(0x01), safe.domainSeparator(), safeMessageHash);
-    }
-
-    /**
-     * @dev Returns the hash of a message that can be signed by owners.
-     * @param safe Safe to which the message is targeted.
-     * @param message Message that should be hashed.
-     * @return Message hash.
-     */
-    function getMessageHashForSafe(ISafe safe, bytes memory message) public view returns (bytes32) {
-        return keccak256(encodeMessageDataForSafe(safe, message));
-    }
-
-    /**
      * @notice Implementation of the EIP-1271 signature validation method.
-     * @dev This implementation verifies signatures for a `ISafe(msg.sender)`.
+     * @dev This implementation verifies signatures for a `ISafe(msg.sender)`. Unlike {MinimalFallbackHandler}, it also
+     *      accepts off-chain owner signatures for the message.
      * @param _dataHash Hash of the data signed.
      * @param _signature Signature data.
      * @return The EIP-1271 magic value if the signature is valid, reverts otherwise.
