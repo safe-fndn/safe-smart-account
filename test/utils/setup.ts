@@ -247,6 +247,13 @@ export const getLeanSphincs = async () => {
     return LeanSphincs;
 };
 
+export const getLeanSphincsSignerFactory = async () => {
+    const LeanSphincsSignerFactoryDeployment = await deployments.get("LeanSphincsSignerFactory");
+    const LeanSphincsSignerFactory = await hre.ethers.getContractAt("LeanSphincsSignerFactory", LeanSphincsSignerFactoryDeployment.address);
+
+    return LeanSphincsSignerFactory;
+};
+
 export const getAbi = async (name: string) => {
     const artifact = await hre.artifacts.readArtifact(name);
     if (!artifact) {
