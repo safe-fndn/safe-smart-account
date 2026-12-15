@@ -2,6 +2,7 @@
 // solhint-disable one-contract-per-file
 pragma solidity >=0.7.0 <0.9.0;
 
+import {SafeMessageHash} from "../../common/SafeMessageHash.sol";
 import {ISafe, ExtensibleBase} from "./ExtensibleBase.sol";
 
 interface ERC1271 {
@@ -53,10 +54,8 @@ interface ISignatureVerifierMuxer {
  *      an `ISafeSignatureVerifier` from being able to verify signatures for multiple domainSeparators, however
  *      each domainSeparator requires specific approval by Safe.
  */
-abstract contract SignatureVerifierMuxer is ExtensibleBase, ERC1271, ISignatureVerifierMuxer {
+abstract contract SignatureVerifierMuxer is ExtensibleBase, ERC1271, ISignatureVerifierMuxer, SafeMessageHash {
     // --- constants ---
-    // keccak256("SafeMessage(bytes message)");
-    bytes32 private constant SAFE_MSG_TYPEHASH = 0x60b3cbf8b4a223d68d641b3b6ddf9a298e7f33710cf3d3a9d1146b5a6150fbca;
     // keccak256("safeSignature(bytes32,bytes32,bytes,bytes)");
     bytes4 private constant SAFE_SIGNATURE_MAGIC_VALUE = 0x5fd7e97d;
 
@@ -145,12 +144,7 @@ abstract contract SignatureVerifierMuxer is ExtensibleBase, ERC1271, ISignatureV
      * @param signature The signature to be verified
      */
     function defaultIsValidSignature(ISafe safe, bytes32 _hash, bytes memory signature) internal view returns (bytes4 magic) {
-        bytes memory messageData = EIP712.encodeMessageData(
-            safe.domainSeparator(),
-            SAFE_MSG_TYPEHASH,
-            abi.encode(keccak256(abi.encode(_hash)))
-        );
-        bytes32 messageHash = keccak256(messageData);
+        bytes32 messageHash = getSafeMessageHash(safe, abi.encode(_hash));
         if (signature.length == 0) {
             // approved hashes
             require(safe.signedMessages(messageHash) != 0, "Hash not approved");
