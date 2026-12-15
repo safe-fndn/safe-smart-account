@@ -20,7 +20,7 @@ describe("Upgrade from Safe 1.2.0", () => {
         const singleton120 = (await (await user1.sendTransaction({ data: deploymentData.safe120 })).wait())?.contractAddress;
         if (!singleton120) throw new Error("Could not deploy Safe 1.2.0");
 
-        const singleton150 = await (await getSafeSingleton()).getAddress();
+        const singleton160 = await (await getSafeSingleton()).getAddress();
         const factory = await getFactory();
         const saltNonce = 42;
         const proxyAddress = await calculateProxyAddress(factory, singleton120, "0x", saltNonce);
@@ -31,10 +31,10 @@ describe("Upgrade from Safe 1.2.0", () => {
 
         expect(await safe.VERSION()).to.be.eq("1.2.0");
         const nonce = await safe.nonce();
-        const data = ChangeMasterCopyInterface.encodeFunctionData("changeMasterCopy", [singleton150]);
+        const data = ChangeMasterCopyInterface.encodeFunctionData("changeMasterCopy", [singleton160]);
         const tx = buildSafeTransaction({ to: await safe.getAddress(), data, nonce });
         await executeTx(safe, tx, [await safeApproveHash(user1, safe, tx, true)]);
-        expect(await safe.VERSION()).to.be.eq("1.5.0");
+        expect(await safe.VERSION()).to.be.eq("1.6.0");
 
         return {
             migratedSafe: safe,
