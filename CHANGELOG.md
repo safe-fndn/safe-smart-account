@@ -10,13 +10,19 @@ This changelog only contains changes starting from version 1.3.0
 
 #### Do not propagate contract signature validation reverts
 
-Previously, a reverting `isValidSignature` call during contract signature validation in `checkNSignatures` would bubble up the revert to the caller. This allowed an attacker-controlled `owner` address to supply arbitrary revert data. The `checkNSignatures` call now reverts with a `GS024` error in case of a revert (the same error for an invalid signature).
+PR: [#1115](https://github.com/safe-fndn/safe-smart-account/pull/1115)
+
+Previously, a reverting `isValidSignature` call during contract signature validation in `checkNSignatures` would bubble up the revert to the caller. This allowed an attacker-controlled `owner` address to supply arbitrary revert data. The `checkNSignatures` call now reverts with a `GS024` error in case of a revert (the same error for an invalid signature). This also applies to a contract signature for an owner without code: it previously reverted without any revert data, and now reverts with `GS024`.
 
 **Breaking change**: The return data from `isValidSignature` is now checked strictly. Previously, Solidity's ABI decoder would accept responses with dirty lower bits and additional trailing bytes. The new low-level call requires exactly 32 bytes of return data whose first 4 bytes equal `EIP1271_MAGIC_VALUE` (`0x1626ba7e`) with the remaining 28 bytes zero-padded.
 
 #### Allow binding approved hash signatures to a specific hash
 
-Approved hash signatures (`v = 1`) from the executor were previously not bound to any particular hash, meaning that submitting the same `execTransaction` call twice could execute it for two different nonces. The `s` value of an approved hash signature can now optionally be set to the hash being signed; if `s` is non-zero, `checkNSignatures` reverts with a `GS025` error unless `s` equals `dataHash`. Signatures with `s = 0` keep their existing behaviour.
+PR: [#1126](https://github.com/safe-fndn/safe-smart-account/pull/1126)
+
+Approved hash signatures (`v = 1`) from the executor were previously not bound to any particular hash, meaning that submitting the same `execTransaction` call twice could execute it for two different nonces. The `s` value of an approved hash signature can now optionally be set to the hash being signed; if `s` is non-zero, `checkNSignatures` reverts with a `GS025` error unless `s` equals `dataHash`. This applies to all approved hash signatures, both from the executor and pre-approved with `approveHash`. Signatures with `s = 0` keep their existing behaviour.
+
+**Breaking change**: Approved hash signatures with an `s` value that is neither zero nor the hash being signed were previously accepted (`s` was ignored), and now revert with `GS025`.
 
 #### Use distinct salts for L2 proxy creation
 
@@ -56,7 +62,7 @@ The contracts are now deployed through the [EIP-7997](https://eips.ethereum.org/
 
 `LeanSphincsSigner` is an EIP-1271 signer for a leanSPHINCS public key, to use as a post-quantum owner of a Safe (a contract signature). It verifies signatures with the leanSPHINCS verifier, of the 32-byte hash followed by a 4-byte suffix (leanSPHINCS signs 36-byte messages). It implements both `isValidSignature(bytes32,bytes)` and the legacy `isValidSignature(bytes,bytes)` (over `keccak256` of the data), so it can also be an owner of Safe v1.3.0 and v1.4.1.
 
-Note that Safe v1.3.0 with the v1.3.0 `CompatibilityFallbackHandler` passes the raw message to contract owners when verifying message signatures, and not the `SafeMessage` hash, so the signed data does not include the Safe address or the chain ID. A message signature from a signer for one such Safe can therefore be reused for any other such Safe, on any chain, where the signer meets the threshold. A Safe v1.3.0 should switch to the v1.4.1 `CompatibilityFallbackHandler`, or only approve messages on-chain with `SignMessageLib`, when using a leanSPHINCS signer as an owner. Transaction signatures are not affected.
+Note that leanSPHINCS signers are contract owners: unlike for ECDSA owners, the v1.3.0 `CompatibilityFallbackHandler` does not include the Safe's domain separator in the data that contract owners sign for EIP-1271 message signatures. A message signature from a leanSPHINCS signer can therefore be reused for any other Safe that uses this fallback handler, on any chain, where the signer meets the threshold. To ensure that message signatures are bound to the Safe, use Safe v1.4.1 or newer, or the v1.4.1 `CompatibilityFallbackHandler` on Safe v1.3.0, when using a leanSPHINCS signer as an owner. Transaction signatures are not affected.
 
 `LeanSphincsSignerFactory` deploys signers with `CREATE2`, so that each public key has exactly one signer address, which can be computed before it is deployed (`getSigner`). Only use signers created by the factory as Safe owners: a public key behind two different signer contracts would count as two owners towards the threshold.
 
