@@ -26,8 +26,8 @@ type LogGas = {
 
 type GetSafeParameters = SafeSingleton & SafeWithSetupConfig & LogGas;
 
-export const defaultTokenCallbackHandlerDeployment = async () => {
-    return deployments.get("TokenCallbackHandler");
+export const defaultMinimalFallbackHandlerDeployment = async () => {
+    return deployments.get("MinimalFallbackHandler");
 };
 
 export const getSafeSingleton = async () => {
@@ -134,14 +134,14 @@ export const getSafe = async (safe: GetSafeParameters) => {
     return template;
 };
 
-export const getTokenCallbackHandler = async (address?: string) => {
+export const getMinimalFallbackHandler = async (address?: string) => {
     if (!address) {
-        const tokenCallbackHandlerDeployment = await defaultTokenCallbackHandlerDeployment();
-        address = tokenCallbackHandlerDeployment.address;
+        const minimalFallbackHandlerDeployment = await defaultMinimalFallbackHandlerDeployment();
+        address = minimalFallbackHandlerDeployment.address;
     }
 
-    const tokenCallbackHandler = await hre.ethers.getContractAt("TokenCallbackHandler", address);
-    return tokenCallbackHandler;
+    const minimalFallbackHandler = await hre.ethers.getContractAt("MinimalFallbackHandler", address);
+    return minimalFallbackHandler;
 };
 
 export const getCompatFallbackHandler = async (address?: string) => {

@@ -49,6 +49,11 @@ describe("CompatibilityFallbackHandler", () => {
     });
 
     describe("ERC165", () => {
+        it("should report EIP-1271 interface support for the Safe", async () => {
+            const { validator } = await setupTests();
+            expect(await validator.supportsInterface.staticCall("0x1626ba7e")).to.be.true;
+        });
+
         it("should report ISafe interface support for the Safe", async () => {
             const { validator } = await setupTests();
             // `type(ISafe).interfaceId`

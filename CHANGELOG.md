@@ -30,6 +30,12 @@ Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
 `TokenCallbackHandler` (and therefore `CompatibilityFallbackHandler`) and `ExtensibleFallbackHandler` now return `true` from `supportsInterface` for `type(ISafe).interfaceId` (`0xb67d8730`). Since the Safe forwards `supportsInterface` calls to its fallback handler, this makes it possible to detect Safes using one of these handlers with ERC-165. This is best effort only: the fallback handlers cannot know whether the account they handle calls for actually implements `ISafe`, and make no such guarantee. In particular, it does not prove that an account is a Safe, as any contract can use these fallback handlers or claim to support the interface. Note also that the interface ID is computed only from the functions declared in `ISafe` itself, excluding inherited interfaces.
 
+#### Add `MinimalFallbackHandler`
+
+`TokenCallbackHandler` is renamed to `MinimalFallbackHandler`, which also implements EIP-1271 `isValidSignature` for messages approved on-chain with `SignMessageLib`: it uses the same `SafeMessage` hash as `CompatibilityFallbackHandler`, but only accepts an empty signature for a message that the Safe approved, and rejects any non-empty signature. Off-chain owner signatures are not supported, so that every message a Safe signs goes through a Safe transaction, and is subject to the same checks as any other transaction (for example a transaction guard). `supportsInterface` now also reports EIP-1271 support, and the `getMessageHash`, `getMessageHashForSafe` and `encodeMessageDataForSafe` helpers are moved from `CompatibilityFallbackHandler` into `MinimalFallbackHandler`. `CompatibilityFallbackHandler` now inherits from `MinimalFallbackHandler`: its `isValidSignature` is unchanged and still accepts off-chain owner signatures, and it also reports EIP-1271 support.
+
+**Breaking change**: `TokenCallbackHandler` (contract, source file and deployment) no longer exists, and must be replaced with `MinimalFallbackHandler`.
+
 # Version 1.5.0
 
 ## Compiler settings

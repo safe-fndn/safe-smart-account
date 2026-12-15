@@ -1,7 +1,7 @@
 import { expect } from "chai";
 import hre, { deployments, ethers } from "hardhat";
 import { BigNumberish } from "ethers";
-import { getTokenCallbackHandler, getSafe } from "../../test/utils/setup";
+import { getMinimalFallbackHandler, getSafe } from "../../test/utils/setup";
 import {
     logGas,
     executeTx,
@@ -21,7 +21,7 @@ export interface Contracts {
 }
 
 const generateTarget = async (owners: number, threshold: number, guardAddress: string, logGasUsage?: boolean, saltNumber?: string) => {
-    const fallbackHandler = await getTokenCallbackHandler();
+    const fallbackHandler = await getMinimalFallbackHandler();
     const fallbackHandlerAddress = await fallbackHandler.getAddress();
     const signers = (await ethers.getSigners()).slice(0, owners);
     const safe = await getSafe({

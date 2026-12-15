@@ -1,7 +1,7 @@
 import { expect } from "chai";
 import hre from "hardhat";
 import { AddressZero } from "@ethersproject/constants";
-import { defaultTokenCallbackHandlerDeployment, getSafeTemplate } from "../utils/setup";
+import { defaultMinimalFallbackHandlerDeployment, getSafeTemplate } from "../utils/setup";
 
 describe("Safe", () => {
     const setupWithTemplate = hre.deployments.createFixture(async ({ deployments }) => {
@@ -48,7 +48,7 @@ describe("Safe", () => {
                 signers: [user1, user2],
             } = await setupWithTemplate();
             const safeAddress = await safe.getAddress();
-            const handler = await defaultTokenCallbackHandlerDeployment();
+            const handler = await defaultMinimalFallbackHandlerDeployment();
 
             // Setup Safe
             await safe.setup([user1.address, user2.address], 1, AddressZero, "0x", handler.address, AddressZero, 0, AddressZero);

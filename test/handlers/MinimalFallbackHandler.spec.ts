@@ -1,20 +1,25 @@
 import { expect } from "chai";
 import { ethers, deployments } from "hardhat";
 import { AddressZero } from "@ethersproject/constants";
-import { getSafe, getTokenCallbackHandler } from "../utils/setup";
+import { getSafe, getMinimalFallbackHandler, getSignMessageLib } from "../utils/setup";
+import { buildSignatureBytes, EIP712_SAFE_MESSAGE_TYPE, executeContractCallWithSigners } from "../../src/utils/execution";
+import { chainId } from "../utils/encoding";
 
-describe("TokenCallbackHandler", () => {
+describe("MinimalFallbackHandler", () => {
     const setupTests = deployments.createFixture(async () => {
         await deployments.fixture();
 
-        const handler = await getTokenCallbackHandler();
+        const handler = await getMinimalFallbackHandler();
         const [user] = await ethers.getSigners();
         const safe = await getSafe({ owners: [user.address], threshold: 1, fallbackHandler: await handler.getAddress() });
+
+        const validator = await getMinimalFallbackHandler(await safe.getAddress());
+        const signLib = await getSignMessageLib();
 
         const erc721 = await ethers.deployContract("ERC721Token");
         const erc1155 = await ethers.deployContract("ERC1155Token");
 
-        return { handler, user, safe, erc721, erc1155 };
+        return { handler, user, safe, validator, signLib, erc721, erc1155 };
     });
 
     describe("ERC1155", () => {
@@ -131,10 +136,64 @@ describe("TokenCallbackHandler", () => {
         });
     });
 
+    describe("isValidSignature(bytes32,bytes)", () => {
+        it("should revert if called directly", async () => {
+            const { handler } = await setupTests();
+            const dataHash = ethers.keccak256("0xbaddad");
+            await expect(handler.isValidSignature.staticCall(dataHash, "0x")).to.be.reverted;
+        });
+
+        it("should revert if message was not approved", async () => {
+            const { validator } = await setupTests();
+            const dataHash = ethers.keccak256("0xbaddad");
+            await expect(validator.isValidSignature.staticCall(dataHash, "0x")).to.be.revertedWith("Hash not approved");
+        });
+
+        it("should return magic value if message was approved", async () => {
+            const { safe, validator, signLib, user } = await setupTests();
+            const dataHash = ethers.keccak256("0xbaddad");
+            await executeContractCallWithSigners(safe, signLib, "signMessage", [dataHash], [user], true);
+            expect(await validator.isValidSignature.staticCall(dataHash, "0x")).to.be.eq("0x1626ba7e");
+        });
+
+        it("should revert if message was approved by another Safe", async () => {
+            const { handler, validator, signLib, user } = await setupTests();
+            const otherSafe = await getSafe({ owners: [user.address], threshold: 1, fallbackHandler: await handler.getAddress() });
+            const dataHash = ethers.keccak256("0xbaddad");
+            await executeContractCallWithSigners(otherSafe, signLib, "signMessage", [dataHash], [user], true);
+            await expect(validator.isValidSignature.staticCall(dataHash, "0x")).to.be.revertedWith("Hash not approved");
+        });
+
+        it("should revert for off-chain owner signatures", async () => {
+            const { safe, validator, signLib, user } = await setupTests();
+            const dataHash = ethers.keccak256("0xbaddad");
+            const signature = buildSignatureBytes([
+                {
+                    signer: user.address,
+                    data: await user.signTypedData(
+                        { verifyingContract: await safe.getAddress(), chainId: await chainId() },
+                        EIP712_SAFE_MESSAGE_TYPE,
+                        { message: dataHash },
+                    ),
+                },
+            ]);
+            await expect(validator.isValidSignature.staticCall(dataHash, signature)).to.be.revertedWith("Signature not supported");
+
+            // Even when the message is approved, only an empty signature is accepted.
+            await executeContractCallWithSigners(safe, signLib, "signMessage", [dataHash], [user], true);
+            await expect(validator.isValidSignature.staticCall(dataHash, signature)).to.be.revertedWith("Signature not supported");
+        });
+    });
+
     describe("ERC165", () => {
         it("should support ERC165 interface", async () => {
             const { handler } = await setupTests();
             await expect(await handler.supportsInterface.staticCall("0x01ffc9a7")).to.be.eq(true);
+        });
+
+        it("should support EIP-1271 interface", async () => {
+            const { handler } = await setupTests();
+            await expect(await handler.supportsInterface.staticCall("0x1626ba7e")).to.be.eq(true);
         });
 
         it("should support ISafe interface", async () => {
