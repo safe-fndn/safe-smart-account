@@ -54,7 +54,11 @@ To be able to use `eth_sign` we need to take the parameters `r`, `s` and `v` fro
 
 **Signature data** - Signature bytes that are verified by the signature verifier
 
-The method `signMessage` can be used to mark a message as signed onchain.
+The data position must point to the dynamic part, after the constant parts of the required number of signatures \(otherwise the check reverts with `GS021`\), and the signature length and data must fit within the signatures \(otherwise the check reverts with `GS022` or `GS023`\).
+
+The Safe verifies the signature by calling `isValidSignature(bytes32 dataHash, bytes signatureData)` on the signature verifier with `STATICCALL`. The signature is only valid if the call succeeds and returns exactly 32 bytes equal to the ABI-encoded EIP-1271 magic value `0x1626ba7e`. Otherwise, including when the call reverts or the signature verifier has no code, the check reverts with `GS024` \(the revert of the signature verifier is not propagated\).
+
+If the signature verifier is itself a Safe, it can mark the hash as signed on-chain by executing `signMessage` of `SignMessageLib` with a `DELEGATECALL` transaction, and provide empty signature data. Its fallback handler then validates the empty signature for hashes that the Safe signed on-chain.
 
 #### Pre-Validated Signatures
 
@@ -64,7 +68,7 @@ The method `signMessage` can be used to mark a message as signed onchain.
 
 `{32-bytes hash validator}{32-bytes bound hash}{1-byte signature type}`
 
-**Hash validator** - Padded address of the account that pre-validated the hash that should be validated. The Safe keeps track of all hashes that have been pre-validated. This is done with a **mapping address to mapping of bytes32 to boolean** where it is possible to set a hash as validated by a certain address \(hash validator\). To add an entry to this mapping use `approveHash`. Also, if the validator is the sender of the transaction that executed the Safe transaction, it is **not** required to use `approveHash` to add an entry to the mapping. \(This can be seen in the [Team Edition tests](https://github.com/safe-global/safe-smart-account/blob/v1.0.0/test/gnosisSafeTeamEdition.js)\)
+**Hash validator** - Padded address of the account that pre-validated the hash that should be validated. The Safe keeps track of all hashes that have been pre-validated. This is done with a **mapping of address to mapping of bytes32 to uint256** \(non-zero if approved\) where it is possible to set a hash as validated by a certain address \(hash validator\). To add an entry to this mapping use `approveHash`. Also, if the validator is the sender of the transaction that executed the Safe transaction, it is **not** required to use `approveHash` to add an entry to the mapping. \(This can be seen in the [Team Edition tests](https://github.com/safe-global/safe-smart-account/blob/v1.0.0/test/gnosisSafeTeamEdition.js)\)
 
 **Bound hash** - Optional. If set to `0`, the signature is not bound to a specific hash. If non-zero, it must be equal to the hash being validated \(`dataHash`\), otherwise the signature check reverts with `GS025`. Setting it to the Safe transaction hash prevents an approval by the executor from being reused for a different hash \(for example, when the same `execTransaction` call is submitted twice and would otherwise execute for the next nonce\).
 
@@ -90,5 +94,5 @@ The signature bytes used for `execTransaction` would therefore be the following:
 "000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000c300" + // encoded EIP-1271 signature
 "0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000001" + // encoded pre-validated signature
 "bde0b9f486b1960454e326375d0b1680243e031fd4fb3f070d9a3ef9871ccfd57d1a653cffb6321f889169f08e548684e005f2b0c3a6c06fba4c4a68f5e006241c" + // encoded ECDSA signature
-"000000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000000000deadbeef"     // length of bytes + data of bytes
+"000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000deadbeef"     // length of bytes + data of bytes
 ```

@@ -42,8 +42,8 @@
     - **Why:** The signature data does not fully fit within the signatures array.
     - **How to debug/solve:** Ensure the signature length and offset are correct.
 - `GS024`: Invalid contract signature provided
-    - **Why:** The contract signer returned an invalid value (not EIP1271_MAGIC_VALUE) during signature validation.
-    - **How to debug/solve:** Check that the contract signer implements EIP-1271 and returns the correct value.
+    - **Why:** The contract signer did not accept the signature: its `isValidSignature` call reverted (the revert is not propagated), the contract signer has no code, or it did not return exactly 32 bytes equal to the ABI-encoded `EIP1271_MAGIC_VALUE` (`0x1626ba7e`).
+    - **How to debug/solve:** Check that the contract signer implements EIP-1271 with `isValidSignature(bytes32,bytes)`, accepts the signature for the hash, and returns the correct value.
 - `GS025`: Hash has not been approved
     - **Why:** The transaction hash was not approved by the required number of owners, or the hash was calculated with an unexpected nonce. Since the approved hash signature can be bound to a hash, this error is also raised when its second 32-byte word (`s`) is non-zero and differs from the hash being validated.
     - **How to debug/solve:** Ensure the owner called the Safe directly or previously approved the hash (with `approveHash`). Also, check that the correct Safe transaction hash is calculated (i.e., the expected nonce is used), and that the second word of the approved hash signature is either zero or equal to that hash.

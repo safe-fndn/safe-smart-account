@@ -29,7 +29,17 @@ The message can be signed in two ways: onchain and offchain.
 - Offchain signing:
     - The user generates a Safe message hash using the EIP-712 typed structured data hashing scheme.
     - The user signs the message hash with a private key or a smart contract wallet.
-    - The signature now can be verified through the EIP-1271 interface.
+    - The signature now can be verified through the EIP-1271 interface, if the fallback handler supports off-chain owner signatures.
+
+Which of these are supported depends on the fallback handler of the Safe:
+
+| Fallback handler               | Onchain signing | Offchain signing                                                                                                                                                                  |
+| ------------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MinimalFallbackHandler`       | Yes             | No                                                                                                                                                                                |
+| `CompatibilityFallbackHandler` | Yes             | Yes                                                                                                                                                                               |
+| `ExtensibleFallbackHandler`    | Yes             | Only for EIP-712 domains with the `OwnerSignatureVerifier` set as domain verifier, with the owner signatures wrapped in the `safeSignature(bytes32,bytes32,bytes,bytes)` envelope |
+
+Offchain owner signatures never go through a Safe transaction, so they bypass any checks the Safe enforces on its transactions \(for example a transaction guard\).
 
 ### Advanced features
 
@@ -37,7 +47,7 @@ The message can be signed in two ways: onchain and offchain.
 
 Modules add additional functionalities to the Safe Smart Account contracts. They are smart contracts that implement the Safe’s functionality while separating module logic from the Safe’s core contract.
 
-A basic Safe does not require any modules. Adding and removing a module requires confirmation from all owners. Events are emitted whenever a module is added or removed and also whenever a module transaction succeeds or fails.
+A basic Safe does not require any modules. Adding and removing a module is a Safe transaction, and requires the same threshold of owner confirmations as any other transaction. Events are emitted whenever a module is added or removed and also whenever a module transaction succeeds or fails.
 
 > ⚠️ WARNING: Modules are a security risk since they can execute arbitrary transactions,
 > so only trusted and audited modules should be added to a Safe. A malicious module can completely take over a Safe
@@ -69,7 +79,7 @@ The Safe transaction is defined by the following EIP-712 typed structured data:
 
 ```js
 SafeTx {
-    bytes to;
+    address to;
     uint256 value;
     bytes data;
     Enum.Operation operation;
@@ -136,7 +146,7 @@ It takes the transaction parameters and nonce/chain ID from the chain, generates
 
 If a transaction guard is set, it forwards the transaction to the guard for additional checks. If the guard check passes, it executes the transaction. After the transaction is executed, it forwards the hash and success boolean to the guard.
 
-If the refund parameter is set to true, the Safe will refund the gas costs to the refund receiver. If the refund receiver is set to 0, the Safe will refund the gas costs to the tx.origin.
+If the `gasPrice` of the Safe transaction is greater than 0, the Safe will refund the gas costs to the refund receiver. If the refund receiver is set to 0, the Safe will refund the gas costs to the tx.origin.
 
 #### Fallback contract
 
@@ -144,7 +154,9 @@ A Fallback contract contains logic outside of the scope of the core Safe Smart A
 
 **How call forwarding works**
 
-When an unknown function selector (or empty calldata) is received by the Safe, the `FallbackManager` forwards the call to the configured fallback handler via the `CALL` opcode. The original caller's address is appended (non-padded) as the last 20 bytes of calldata before forwarding; fallback handlers that extend `HandlerContext` can recover this address via `_msgSender()` (following the [ERC-2771](https://eips.ethereum.org/EIPS/eip-2771) convention).
+When an unknown function selector is received by the Safe, the `FallbackManager` forwards the call to the configured fallback handler via the `CALL` opcode. The original caller's address is appended (non-padded) as the last 20 bytes of calldata before forwarding; fallback handlers that extend `HandlerContext` can recover this address via `_msgSender()` (following the [ERC-2771](https://eips.ethereum.org/EIPS/eip-2771) convention).
+
+Calls with empty calldata are not forwarded to the fallback handler: they are handled by the Safe's `receive` function, which accepts native currency and emits a `SafeReceived` event.
 
 **Why `CALL` instead of `DELEGATECALL`**
 

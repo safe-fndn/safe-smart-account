@@ -14,10 +14,10 @@ import {
 } from "../../src/utils/execution";
 import { chainId } from "../utils/encoding";
 
-// An example of a post-quantum (PQ) ready Safe: two of its three owners are leanSPHINCS signers, and the third is an
-// ECDSA key. With a threshold of two, every transaction and every message needs at least one leanSPHINCS signature,
-// so an attacker that can forge ECDSA signatures cannot act for the Safe on their own. This also makes it safe to keep
-// accepting off-chain owner signatures for EIP-1271 messages with the `CompatibilityFallbackHandler`.
+// An example of a Safe with post-quantum owners: two of its three owners are leanSPHINCS signers, and the third is an
+// ECDSA key. With a threshold of two, every transaction and every message needs at least one leanSPHINCS signature.
+// Note that an attacker that can forge ECDSA signatures only needs to compromise one of the two leanSPHINCS keys, so
+// against such an attacker the Safe is only as secure as a 1-of-2 Safe of its leanSPHINCS owners.
 describe("Safe with post-quantum owners", () => {
     const setupTests = hre.deployments.createFixture(async ({ deployments }) => {
         await deployments.fixture();

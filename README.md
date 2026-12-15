@@ -51,7 +51,7 @@ To add support for a new network follow the steps of the `Deploy` section and cr
 
 > **Current version:** The latest release is [v1.5.0](https://github.com/safe-global/safe-smart-account/tree/v1.5.0) on the commit [dc437e8](https://github.com/safe-global/safe-smart-account/commit/dc437e8fba8b4805d76bcbd1c668c9fd3d1e83be)
 
-This will deploy the contracts deterministically and verify the contracts on Etherscan using [Solidity 0.7.6](https://github.com/ethereum/solidity/releases/tag/v0.7.6) by default.
+This will deploy the contracts deterministically and verify the contracts on Etherscan using [Solidity 0.7.6](https://github.com/ethereum/solidity/releases/tag/v0.7.6) by default. The vendored `LeanSphincs` verifier is compiled with its own compiler settings (Solidity 0.8.39, see [`vendor/lean-sphincs`](vendor/lean-sphincs/README.md)).
 
 Preparation:
 
@@ -65,12 +65,14 @@ npm run deploy-all <network>
 This will perform the following steps
 
 ```bash
-npm run build
 npx hardhat --network <network> deploy
-npx hardhat --network <network> sourcify
-npx hardhat --network <network> etherscan-verify
 npx hardhat --network <network> local-verify
+npx hardhat --network <network> sourcify
+npx hardhat --network <network> etherscan-verify --contract-name LeanSphincs --license MIT --force-license
+npx hardhat --network <network> etherscan-verify --license LGPL-3.0 --force-license
 ```
+
+The vendored `LeanSphincs` verifier is verified on Etherscan first, as it is licensed under `MIT OR Apache-2.0` and not LGPL-3.0 like the rest of the contracts.
 
 #### Custom Networks
 
@@ -98,15 +100,19 @@ This command will use the deployment artifacts to compile the contracts and comp
 npx hardhat --network <network> local-verify
 ```
 
-This command will upload the contract source to Etherscan
+These commands will upload the contract source to Etherscan (the vendored `LeanSphincs` verifier first, with its own license)
 
 ```bash
-npx hardhat --network <network> etherscan-verify
+npx hardhat --network <network> etherscan-verify --contract-name LeanSphincs --license MIT --force-license
+npx hardhat --network <network> etherscan-verify --license LGPL-3.0 --force-license
 ```
 
 ## Documentation
 
 - [Safe developer portal](http://docs.safe.global)
+- [Overview](docs/overview.md)
+- [Signatures](docs/signatures.md)
+- [`safeTxGas`](docs/safe_tx_gas.md)
 - [Error codes](docs/error_codes.md)
 - [Coding guidelines](docs/guidelines.md)
 
