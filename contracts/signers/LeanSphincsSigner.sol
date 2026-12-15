@@ -62,11 +62,11 @@ contract LeanSphincsSigner is ISignatureValidator {
     /**
      * @notice Legacy EIP-1271 method to validate a signature, used by Safe v1.3.0 and v1.4.1.
      * @dev `_signature` is the leanSPHINCS signature of `keccak256(_data)` followed by {MESSAGE_SUFFIX}.
-     *      WARNING: Safe v1.3.0 with the v1.3.0 `CompatibilityFallbackHandler` passes the raw message as `_data` when
-     *      verifying message signatures, and not the `SafeMessage` hash, so `_data` does not include the Safe address
-     *      or the chain ID. A message signature from this signer for one such Safe can therefore be reused for any other
-     *      such Safe, on any chain, where this signer meets the threshold. A Safe v1.3.0 should switch to the v1.4.1
-     *      `CompatibilityFallbackHandler`, or only approve messages on-chain with `SignMessageLib`, when using this
+     *      WARNING: Unlike for ECDSA owners, the v1.3.0 `CompatibilityFallbackHandler` does not include the Safe's
+     *      domain separator in the `_data` that contract owners sign for EIP-1271 message signatures. A message
+     *      signature from this signer can therefore be reused for any other Safe that uses this fallback handler, on
+     *      any chain, where this signer meets the threshold. To ensure that message signatures are bound to the Safe,
+     *      use Safe v1.4.1 or newer, or the v1.4.1 `CompatibilityFallbackHandler` on Safe v1.3.0, when using this
      *      signer as an owner. Transaction signatures are not affected, as their `_data` includes the Safe's domain
      *      separator.
      * @param _data The signed data.

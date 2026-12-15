@@ -14,22 +14,22 @@ abstract contract SafeStorage {
     address internal singleton;
 
     /**
-     * @dev See <../common/ModuleManager.sol>.
+     * @dev See <../base/ModuleManager.sol>.
      */
     mapping(address => address) internal modules;
 
     /**
-     * @dev See <../common/OwnerManager.sol>.
+     * @dev See <../base/OwnerManager.sol>.
      */
     mapping(address => address) internal owners;
 
     /**
-     * @dev See <../common/OwnerManager.sol>.
+     * @dev See <../base/OwnerManager.sol>.
      */
     uint256 internal ownerCount;
 
     /**
-     * @dev See <../common/OwnerManager.sol>.
+     * @dev See <../base/OwnerManager.sol>.
      */
     uint256 internal threshold;
 

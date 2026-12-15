@@ -26,7 +26,7 @@ abstract contract HandlerContext {
     }
 
     /**
-     * @dev Implementation of the {onlySafeFallback} modifier that checks whether the current call is a fallback call from a
+     * @dev Implementation of the {onlyFallback} modifier that checks whether the current call is a fallback call from a
      *      Safe, and that the contract is not called directly. Note that this is only a **best
      *      effort** check and may generate false positives under certain conditions.
      */
