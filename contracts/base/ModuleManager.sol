@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 /* solhint-disable one-contract-per-file */
 pragma solidity >=0.7.0 <0.9.0;
+import {CodeChecker} from "./../common/CodeChecker.sol";
 import {SelfAuthorized} from "./../common/SelfAuthorized.sol";
 import {IERC165} from "./../interfaces/IERC165.sol";
 import {IModuleManager} from "./../interfaces/IModuleManager.sol";
@@ -64,7 +65,7 @@ abstract contract BaseModuleGuard is IModuleGuard {
  * @author Stefan George - @Georgi87
  * @author Richard Meissner - @rmeissner
  */
-abstract contract ModuleManager is SelfAuthorized, Executor, IModuleManager {
+abstract contract ModuleManager is SelfAuthorized, CodeChecker, Executor, IModuleManager {
     /**
      * @dev The sentinel module value in the {modules} linked list.
      *      `SENTINEL_MODULES` is used to traverse {modules}, such that:
@@ -89,7 +90,7 @@ abstract contract ModuleManager is SelfAuthorized, Executor, IModuleManager {
         if (modules[SENTINEL_MODULES] != address(0)) revertWithError("GS100");
         modules[SENTINEL_MODULES] = SENTINEL_MODULES;
         if (to != address(0)) {
-            if (!isContract(to)) revertWithError("GS002");
+            if (!hasCode(to)) revertWithError("GS002");
             // Setup has to complete successfully or the transaction fails.
             if (!execute(to, 0, data, Enum.Operation.DelegateCall, type(uint256).max)) revertWithError("GS000");
         }
@@ -245,23 +246,6 @@ abstract contract ModuleManager is SelfAuthorized, Executor, IModuleManager {
             mstore(array, moduleCount)
         }
         /* solhint-enable no-inline-assembly */
-    }
-
-    /**
-     * @notice Returns true if `account` appears to be a contract.
-     * @dev This function will return false if invoked during the constructor of a contract,
-     *      as the code is not created until after the constructor finishes.
-     * @param account The address being queried.
-     */
-    function isContract(address account) internal view returns (bool) {
-        uint256 size;
-        /* solhint-disable no-inline-assembly */
-        /// @solidity memory-safe-assembly
-        assembly {
-            size := extcodesize(account)
-        }
-        /* solhint-enable no-inline-assembly */
-        return size > 0;
     }
 
     /**
