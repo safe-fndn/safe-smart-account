@@ -1,0 +1,162 @@
+import { expect } from "chai";
+import hre from "hardhat";
+import { getAbi, getLeanSphincs, getSafe } from "../utils/setup";
+import { leanSphincsKey, LeanSphincsKey } from "../utils/leanSphincs";
+import { buildContractSignature, buildSafeTransaction, calculateSafeTransactionHash, executeTx, signHash } from "../../src/utils/execution";
+import { Safe } from "../../typechain-types";
+import { chainId } from "../utils/encoding";
+import deploymentData from "../json/safeDeployment.json";
+
+describe("LeanSphincsSigner", () => {
+    const EIP1271_MAGIC_VALUE = "0x1626ba7e";
+    const LEGACY_EIP1271_MAGIC_VALUE = "0x20c13b0b";
+    const MESSAGE_SUFFIX = hre.ethers.hexlify(hre.ethers.toUtf8Bytes("TODO"));
+
+    const setupTests = hre.deployments.createFixture(async ({ deployments }) => {
+        await deployments.fixture();
+        const verifier = await getLeanSphincs();
+        const key = await leanSphincsKey(hre.ethers.id("LeanSphincsSigner key"));
+        const otherKey = await leanSphincsKey(hre.ethers.id("LeanSphincsSigner other key"));
+        const LeanSphincsSigner = await hre.ethers.getContractFactory("LeanSphincsSigner");
+        const signer = await LeanSphincsSigner.deploy(
+            await verifier.getAddress(),
+            hre.ethers.dataSlice(key.P, 0, 18),
+            hre.ethers.dataSlice(key.root, 0, 18),
+        );
+        return {
+            verifier,
+            key,
+            otherKey,
+            signer,
+            signers: await hre.ethers.getSigners(),
+        };
+    });
+
+    const leanSphincsSign = (key: LeanSphincsKey, hash: string, suffix = MESSAGE_SUFFIX) => key.sign(hre.ethers.concat([hash, suffix]));
+
+    it("has the verifier, the public key and the message suffix", async () => {
+        const { verifier, key, signer } = await setupTests();
+        expect(await signer.VERIFIER()).to.eq(await verifier.getAddress());
+        expect(await signer.PUBKEY_SEED()).to.eq(hre.ethers.dataSlice(key.P, 0, 18));
+        expect(await signer.PUBKEY_ROOT()).to.eq(hre.ethers.dataSlice(key.root, 0, 18));
+        expect(await signer.MESSAGE_SUFFIX()).to.eq(MESSAGE_SUFFIX);
+    });
+
+    describe("isValidSignature(bytes32,bytes)", () => {
+        const hash = hre.ethers.id("a message");
+
+        it("accepts a signature of the hash", async () => {
+            const { key, signer } = await setupTests();
+            const signature = await leanSphincsSign(key, hash);
+            expect(await signer["isValidSignature(bytes32,bytes)"](hash, signature)).to.eq(EIP1271_MAGIC_VALUE);
+        });
+
+        it("rejects a signature of another hash", async () => {
+            const { key, signer } = await setupTests();
+            const signature = await leanSphincsSign(key, hre.ethers.id("another message"));
+            expect(await signer["isValidSignature(bytes32,bytes)"](hash, signature)).to.eq("0x00000000");
+        });
+
+        it("rejects a signature of the hash with another suffix", async () => {
+            const { key, signer } = await setupTests();
+            const signature = await leanSphincsSign(key, hash, "0x00000000");
+            expect(await signer["isValidSignature(bytes32,bytes)"](hash, signature)).to.eq("0x00000000");
+        });
+
+        it("rejects a signature of another key", async () => {
+            const { otherKey, signer } = await setupTests();
+            const signature = await leanSphincsSign(otherKey, hash);
+            expect(await signer["isValidSignature(bytes32,bytes)"](hash, signature)).to.eq("0x00000000");
+        });
+
+        it("rejects a signature of another length", async () => {
+            const { key, signer } = await setupTests();
+            const signature = await leanSphincsSign(key, hash);
+            expect(await signer["isValidSignature(bytes32,bytes)"](hash, hre.ethers.dataSlice(signature, 1))).to.eq("0x00000000");
+            expect(await signer["isValidSignature(bytes32,bytes)"](hash, "0x")).to.eq("0x00000000");
+        });
+    });
+
+    describe("isValidSignature(bytes,bytes)", () => {
+        const data = hre.ethers.toUtf8Bytes("a message");
+
+        it("accepts a signature of the hash of the data", async () => {
+            const { key, signer } = await setupTests();
+            const signature = await leanSphincsSign(key, hre.ethers.keccak256(data));
+            expect(await signer["isValidSignature(bytes,bytes)"](data, signature)).to.eq(LEGACY_EIP1271_MAGIC_VALUE);
+        });
+
+        it("rejects a signature of the hash of other data", async () => {
+            const { key, signer } = await setupTests();
+            const signature = await leanSphincsSign(key, hre.ethers.id("another message"));
+            expect(await signer["isValidSignature(bytes,bytes)"](data, signature)).to.eq("0x00000000");
+        });
+
+        it("rejects a signature of another key", async () => {
+            const { otherKey, signer } = await setupTests();
+            const signature = await leanSphincsSign(otherKey, hre.ethers.keccak256(data));
+            expect(await signer["isValidSignature(bytes,bytes)"](data, signature)).to.eq("0x00000000");
+        });
+    });
+
+    describe("as a Safe owner", () => {
+        const executeWithSigner = async (safeAddress: string, key: LeanSphincsKey, signerAddress: string) => {
+            const safe = await hre.ethers.getContractAt("Safe", safeAddress);
+            const tx = buildSafeTransaction({ to: safeAddress, nonce: await safe.nonce() });
+            const signature = await leanSphincsSign(key, calculateSafeTransactionHash(safeAddress, tx, await chainId()));
+            return executeTx(safe, tx, [buildContractSignature(signerAddress, signature)]);
+        };
+
+        it("signs transactions", async () => {
+            const { key, signer } = await setupTests();
+            const signerAddress = await signer.getAddress();
+            const safe = await getSafe({ owners: [signerAddress] });
+            const safeAddress = await safe.getAddress();
+            await expect(executeWithSigner(safeAddress, key, signerAddress)).to.emit(safe, "ExecutionSuccess");
+            expect(await safe.nonce()).to.eq(1n);
+        });
+
+        it("signs transactions together with other owners", async () => {
+            const {
+                key,
+                signer,
+                signers: [user1],
+            } = await setupTests();
+            const signerAddress = await signer.getAddress();
+            const safe = await getSafe({ owners: [signerAddress, user1.address] });
+            const safeAddress = await safe.getAddress();
+            const tx = buildSafeTransaction({ to: safeAddress, nonce: await safe.nonce() });
+            const safeTxHash = calculateSafeTransactionHash(safeAddress, tx, await chainId());
+            const signatures = [
+                buildContractSignature(signerAddress, await leanSphincsSign(key, safeTxHash)),
+                await signHash(user1, safeTxHash),
+            ];
+            await expect(executeTx(safe, tx, signatures)).to.emit(safe, "ExecutionSuccess");
+        });
+
+        it("does not sign transactions with another key's signature", async () => {
+            const { otherKey, signer } = await setupTests();
+            const signerAddress = await signer.getAddress();
+            const safe = await getSafe({ owners: [signerAddress] });
+            await expect(executeWithSigner(await safe.getAddress(), otherKey, signerAddress)).to.be.revertedWith("GS024");
+        });
+
+        for (const [version, bytecode] of [
+            ["1.4.1", deploymentData.safe141],
+            ["1.3.0", deploymentData.safe130],
+        ]) {
+            it(`signs transactions of a Safe ${version}`, async () => {
+                const {
+                    key,
+                    signer,
+                    signers: [user1],
+                } = await setupTests();
+                const singleton = await new hre.ethers.ContractFactory(await getAbi("Safe"), bytecode, user1).deploy();
+                const signerAddress = await signer.getAddress();
+                const safe = await getSafe({ singleton: singleton as unknown as Safe, owners: [signerAddress] });
+                expect(await safe.VERSION()).to.eq(version);
+                await expect(executeWithSigner(await safe.getAddress(), key, signerAddress)).to.emit(safe, "ExecutionSuccess");
+            });
+        }
+    });
+});
