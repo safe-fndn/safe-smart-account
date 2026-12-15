@@ -56,6 +56,8 @@ The contracts are now deployed through the [EIP-7997](https://eips.ethereum.org/
 
 `LeanSphincsSigner` is an EIP-1271 signer for a leanSPHINCS public key, to use as a post-quantum owner of a Safe (a contract signature). It verifies signatures with the leanSPHINCS verifier, of the 32-byte hash followed by a 4-byte suffix (leanSPHINCS signs 36-byte messages). It implements both `isValidSignature(bytes32,bytes)` and the legacy `isValidSignature(bytes,bytes)` (over `keccak256` of the data), so it can also be an owner of Safe v1.3.0 and v1.4.1.
 
+Note that Safe v1.3.0 with the v1.3.0 `CompatibilityFallbackHandler` passes the raw message to contract owners when verifying message signatures, and not the `SafeMessage` hash, so the signed data does not include the Safe address or the chain ID. A message signature from a signer for one such Safe can therefore be reused for any other such Safe, on any chain, where the signer meets the threshold. A Safe v1.3.0 should switch to the v1.4.1 `CompatibilityFallbackHandler`, or only approve messages on-chain with `SignMessageLib`, when using a leanSPHINCS signer as an owner. Transaction signatures are not affected.
+
 `LeanSphincsSignerFactory` deploys signers with `CREATE2`, so that each public key has exactly one signer address, which can be computed before it is deployed (`getSigner`). Only use signers created by the factory as Safe owners: a public key behind two different signer contracts would count as two owners towards the threshold.
 
 # Version 1.5.0
