@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-only
-pragma solidity >=0.7.0 <0.9.0;
+pragma solidity >=0.7.4 <0.9.0;
 
 import {ISafe} from "../interfaces/ISafe.sol";
 import {ERC165Handler} from "./extensible/ERC165Handler.sol";

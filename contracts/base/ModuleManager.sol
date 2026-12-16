@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 /* solhint-disable one-contract-per-file */
-pragma solidity >=0.7.0 <0.9.0;
+pragma solidity >=0.7.4 <0.9.0;
 import {CodeChecker} from "./../common/CodeChecker.sol";
 import {SelfAuthorized} from "./../common/SelfAuthorized.sol";
 import {IERC165} from "./../interfaces/IERC165.sol";
