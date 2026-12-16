@@ -47,6 +47,15 @@ A basic Safe does not require any modules. Adding and removing a module requires
 Transaction guards can make checks before and after a Safe transaction.
 The pre-transaction check can, for example, validate all parameters of the transaction before execution. The post-transaction check can, for example, perform checks on the final state of the Safe.
 
+Specifically, `Safe.execTransaction` executes hooks and state transitions in the following order:
+
+1. `checkTransaction` (pre-execution guard check)
+2. `execute` (outer Safe transaction call)
+3. `handlePayment` (gas refund to `refundReceiver` or `tx.origin`, if `gasPrice > 0`)
+4. `checkAfterExecution` (post-execution guard check)
+
+Because `checkAfterExecution` runs last, it observes the **final** onchain state after both the outer transaction and any gas refund payment, including state changes made by refund-reentrant inner transactions (such as a contract `refundReceiver` triggering a nested owner-signed `execTransaction` during the refund callback). For example, if a guard enforces a minimum balance floor in `checkAfterExecution` and transaction `tx1` spends below that floor, a `refundReceiver` that executes a pre-signed top-up transaction `tx2` during `handlePayment` causes `tx1`'s `checkAfterExecution` to read the final topped-up balance and pass. Guard authors who assume `checkAfterExecution` observes only the outer transaction's effects — or who must prohibit nested execution — should enforce explicit reentrancy protection across `checkTransaction` and `checkAfterExecution` (see `ReentrancyTransactionGuard` in `contracts/examples/guards/ReentrancyTransactionGuard.sol`).
+
 > ⚠️ IMPORTANT: Since a guard has full power to block Safe transaction execution,
 > a broken guard can cause a denial of service for the Safe. Make sure to carefully audit the guard code and design recovery mechanisms.
 
