@@ -10,8 +10,9 @@ import {ISignatureValidator, ISignatureValidatorConstants} from "../interfaces/I
 abstract contract SecuredSignatureValidator is ISignatureValidatorConstants {
     /**
      * @notice Validates an ERC-1271 contract signature, returning `true` if valid and `false` otherwise.
-     * @dev This method never reverts. A reverting `isValidSignature` call is treated as an invalid
-     *      signature. Exactly 32 bytes must be returned equal to ABI-encoded {EIP1271_MAGIC_VALUE}.
+     * @dev A reverting `isValidSignature` call is treated as an invalid signature and is not propagated. Exactly
+     *      32 bytes must be returned equal to ABI-encoded {EIP1271_MAGIC_VALUE}. Note that the call is made with all
+     *      remaining gas and copies all of its return data, so this method can still revert by running out of gas.
      * @param owner The contract whose `isValidSignature` method is called.
      * @param dataHash The hash of the data that was signed.
      * @param signature The signature bytes passed to `isValidSignature`.

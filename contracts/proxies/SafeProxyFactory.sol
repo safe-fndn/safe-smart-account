@@ -26,6 +26,16 @@ contract SafeProxyFactory is CodeChecker {
      * @param saltNonce The salt nonce the proxy was created with.
      */
     event ProxyCreationL2(SafeProxy indexed proxy, address singleton, bytes initializer, uint256 saltNonce);
+
+    /**
+     * @notice A new chain-specific Safe proxy was created.
+     * @dev This event is similar to {ProxyCreationL2}, but also includes the chain ID that was included in the salt.
+     * @param proxy The address of the created proxy.
+     * @param singleton The proxy's initially configured singleton address.
+     * @param initializer The initialization payload sent to the proxy after creation.
+     * @param saltNonce The salt nonce the proxy was created with.
+     * @param chainId The chain ID that was included in the salt.
+     */
     event ChainSpecificProxyCreationL2(SafeProxy indexed proxy, address singleton, bytes initializer, uint256 saltNonce, uint256 chainId);
 
     /**

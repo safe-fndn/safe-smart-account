@@ -23,7 +23,7 @@ abstract contract ISignatureValidator is ISignatureValidatorConstants {
      *      MUST NOT modify state.
      *      MUST allow external calls.
      * @param _hash Hash of the data signed on behalf of the address(this).
-     * @param _signature Signature byte array associated with _data.
+     * @param _signature Signature byte array associated with `_hash`.
      * @return The `EIP1271_MAGIC_VALUE` if the signature is valid.
      *         Reverting or returning any other value indicates an invalid signature.
      */

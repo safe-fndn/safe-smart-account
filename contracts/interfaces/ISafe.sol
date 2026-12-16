@@ -124,7 +124,8 @@ interface ISafe is INativeCurrencyPaymentFallback, IModuleManager, IGuardManager
 
     /**
      * @notice Checks whether the signature provided is valid for the provided data and hash. Reverts otherwise.
-     * @dev Since the EIP-1271 does an external call, be mindful of reentrancy attacks.
+     * @dev Note that ECDSA and `eth_sign` signatures, as well as approved hashes (approved by an EOA executor or with
+     *      {approveHash} by an EOA owner), rely on secp256k1 and are not secure against a quantum attacker.
      * @param executor Address that executes the transaction.
      *        ⚠️⚠️⚠️ Make sure that the executor address is a legitimate executor.
      *        Incorrectly passed the executor might reduce the threshold by 1 signature. ⚠️⚠️⚠️

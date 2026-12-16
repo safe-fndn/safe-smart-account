@@ -10,7 +10,7 @@ library Enum {
     /**
      * @notice A Safe transaction operation.
      * @custom:variant Call The Safe transaction is executed with the `CALL` opcode.
-     * @custom:variant Delegatecall The Safe transaction is executed with the `DELEGATECALL` opcode.
+     * @custom:variant DelegateCall The Safe transaction is executed with the `DELEGATECALL` opcode.
      */
     enum Operation {
         Call,
