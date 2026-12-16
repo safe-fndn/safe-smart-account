@@ -14,7 +14,7 @@ describe("LeanSphincsSignerFactory", () => {
         };
     });
 
-    const pubkey = (key: LeanSphincsKey) => [hre.ethers.dataSlice(key.P, 0, 18), hre.ethers.dataSlice(key.root, 0, 18)] as const;
+    const pubkey = (key: LeanSphincsKey) => [hre.ethers.dataSlice(key.P, 0, 20), hre.ethers.dataSlice(key.root, 0, 20)] as const;
 
     it("has the deployed verifier", async () => {
         const { verifier, factory } = await setupTests();
