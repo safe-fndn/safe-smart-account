@@ -76,13 +76,13 @@ The contracts are now deployed through the [EIP-7997](https://eips.ethereum.org/
 
 PR: [#1173](https://github.com/safe-fndn/safe-smart-account/pull/1173)
 
-`LeanSphincs` verifies leanSPHINCS signatures, a hash-based (post-quantum) signature scheme. It is vendored verbatim from the official [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository (commit `dbf0510`, `evm/src/LeanSphincs.sol`) to `vendor/lean-sphincs`, under its own license (MIT or Apache-2.0), and compiled with its own compiler settings (Solidity 0.8.39, `viaIR`, optimizer with 1,000,000 runs, `cancun`) to the same bytecode as the official build, so that it has the same `CREATE2` address whether it is deployed from that repository or from this one.
+`LeanSphincs` verifies leanSPHINCS signatures, a hash-based (post-quantum) signature scheme. It is vendored verbatim from the official [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository (commit `127faea`, `evm/src/LeanSphincs.sol`) to `vendor/lean-sphincs`, under its own license (MIT or Apache-2.0), and compiled with its own compiler settings (Solidity 0.8.39, `viaIR`, optimizer with 1,000,000 runs, `cancun`) to the same bytecode as the official build, so that it has the same `CREATE2` address whether it is deployed from that repository or from this one.
 
 #### Add the leanSPHINCS signer and signer factory
 
 PRs: [#1176](https://github.com/safe-fndn/safe-smart-account/pull/1176), [#1178](https://github.com/safe-fndn/safe-smart-account/pull/1178)
 
-`LeanSphincsSigner` is an EIP-1271 signer for a leanSPHINCS public key, to use as a post-quantum owner of a Safe (a contract signature). It verifies signatures with the leanSPHINCS verifier, of the 32-byte hash followed by a 4-byte suffix (leanSPHINCS signs 36-byte messages). It implements both `isValidSignature(bytes32,bytes)` and the legacy `isValidSignature(bytes,bytes)` (over `keccak256` of the data), so it can also be an owner of Safe v1.3.0 and v1.4.1.
+`LeanSphincsSigner` is an EIP-1271 signer for a leanSPHINCS public key, to use as a post-quantum owner of a Safe (a contract signature). It verifies signatures with the leanSPHINCS verifier, of the 32-byte hash followed by 8 zero bytes (leanSPHINCS signs 40-byte messages). It implements both `isValidSignature(bytes32,bytes)` and the legacy `isValidSignature(bytes,bytes)` (over `keccak256` of the data), so it can also be an owner of Safe v1.3.0 and v1.4.1.
 
 Note that leanSPHINCS signers are contract owners: unlike for ECDSA owners, the v1.3.0 `CompatibilityFallbackHandler` does not include the Safe's domain separator in the data that contract owners sign for EIP-1271 message signatures. A message signature from a leanSPHINCS signer can therefore be reused for any other Safe that uses this fallback handler, on any chain, where the signer meets the threshold. To ensure that message signatures are bound to the Safe, use Safe v1.4.1 or newer, or the v1.4.1 `CompatibilityFallbackHandler` on Safe v1.3.0, when using a leanSPHINCS signer as an owner. Transaction signatures are not affected.
 

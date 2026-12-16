@@ -10,7 +10,7 @@ import deploymentData from "../json/safeDeployment.json";
 describe("LeanSphincsSigner", () => {
     const EIP1271_MAGIC_VALUE = "0x1626ba7e";
     const LEGACY_EIP1271_MAGIC_VALUE = "0x20c13b0b";
-    const MESSAGE_SUFFIX = hre.ethers.hexlify(hre.ethers.toUtf8Bytes("TODO"));
+    const MESSAGE_SUFFIX = "0x0000000000000000";
 
     const setupTests = hre.deployments.createFixture(async ({ deployments }) => {
         await deployments.fixture();
@@ -20,8 +20,8 @@ describe("LeanSphincsSigner", () => {
         const LeanSphincsSigner = await hre.ethers.getContractFactory("LeanSphincsSigner");
         const signer = await LeanSphincsSigner.deploy(
             await verifier.getAddress(),
-            hre.ethers.dataSlice(key.P, 0, 18),
-            hre.ethers.dataSlice(key.root, 0, 18),
+            hre.ethers.dataSlice(key.P, 0, 20),
+            hre.ethers.dataSlice(key.root, 0, 20),
         );
         return {
             verifier,
@@ -37,8 +37,8 @@ describe("LeanSphincsSigner", () => {
     it("has the verifier, the public key and the message suffix", async () => {
         const { verifier, key, signer } = await setupTests();
         expect(await signer.VERIFIER()).to.eq(await verifier.getAddress());
-        expect(await signer.PUBKEY_SEED()).to.eq(hre.ethers.dataSlice(key.P, 0, 18));
-        expect(await signer.PUBKEY_ROOT()).to.eq(hre.ethers.dataSlice(key.root, 0, 18));
+        expect(await signer.PUBKEY_SEED()).to.eq(hre.ethers.dataSlice(key.P, 0, 20));
+        expect(await signer.PUBKEY_ROOT()).to.eq(hre.ethers.dataSlice(key.root, 0, 20));
         expect(await signer.MESSAGE_SUFFIX()).to.eq(MESSAGE_SUFFIX);
     });
 
@@ -59,7 +59,7 @@ describe("LeanSphincsSigner", () => {
 
         it("rejects a signature of the hash with another suffix", async () => {
             const { key, signer } = await setupTests();
-            const signature = await leanSphincsSign(key, hash, "0x00000000");
+            const signature = await leanSphincsSign(key, hash, "0x0000000000000001");
             expect(await signer["isValidSignature(bytes32,bytes)"](hash, signature)).to.eq("0x00000000");
         });
 
