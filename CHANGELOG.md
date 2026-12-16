@@ -4,6 +4,14 @@ This changelog only contains changes starting from version 1.3.0
 
 # Current version
 
+## Compiler settings
+
+Solidity compiler: [0.7.6](https://github.com/ethereum/solidity/releases/tag/v0.7.6) (for more info see issue [#251](https://github.com/safe-global/safe-smart-account/issues/251))
+
+Solidity optimizer: `disabled`
+
+The vendored `LeanSphincs` verifier is compiled with its own compiler settings, which match the settings of the upstream [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository (`evm/foundry.toml`), so that it has the same bytecode as the official build: Solidity [0.8.39](https://github.com/ethereum/solidity/releases/tag/v0.8.39), `viaIR`, optimizer with 1,000,000 runs, EVM version `cancun`.
+
 ## Changes
 
 ### General
@@ -26,6 +34,8 @@ Approved hash signatures (`v = 1`) from the executor were previously not bound t
 
 #### Use distinct salts for L2 proxy creation
 
+PR: [#1142](https://github.com/safe-fndn/safe-smart-account/pull/1142)
+
 `createProxyWithNonceL2` and `createChainSpecificProxyWithNonceL2` previously used the same `CREATE2` salt as `createProxyWithNonce` and `createChainSpecificProxyWithNonce`. This allowed anyone to front-run an L2 proxy creation with the non-L2 function and the same parameters, deploying the proxy to the expected address without emitting the `ProxyCreationL2` or `ChainSpecificProxyCreationL2` event that indexers rely on. The `*L2` functions now prefix the salt preimage with `bytes2("L2")`.
 
 **Breaking change**: Proxies created with `createProxyWithNonceL2` and `createChainSpecificProxyWithNonceL2` are deployed to different addresses than with the non-L2 functions for the same parameters. Clients computing counterfactual proxy addresses must use the L2 salt for these functions (see `calculateProxyAddressL2` and `calculateChainSpecificProxyAddressL2`).
@@ -34,9 +44,13 @@ Approved hash signatures (`v = 1`) from the executor were previously not bound t
 
 Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
+PR: [#1143](https://github.com/safe-fndn/safe-smart-account/pull/1143)
+
 `MinimalFallbackHandler` (and therefore `CompatibilityFallbackHandler`) and `ExtensibleFallbackHandler` now return `true` from `supportsInterface` for `type(ISafe).interfaceId` (`0xb67d8730`). Since the Safe forwards `supportsInterface` calls to its fallback handler, this makes it possible to detect Safes using one of these handlers with ERC-165. This is best effort only: the fallback handlers cannot know whether the account they handle calls for actually implements `ISafe`, and make no such guarantee. In particular, it does not prove that an account is a Safe, as any contract can use these fallback handlers or claim to support the interface. Note also that the interface ID is computed only from the functions declared in `ISafe` itself, excluding inherited interfaces.
 
 #### Add `MinimalFallbackHandler`
+
+PR: [#1166](https://github.com/safe-fndn/safe-smart-account/pull/1166)
 
 `TokenCallbackHandler` is renamed to `MinimalFallbackHandler`, which also implements EIP-1271 `isValidSignature` for messages approved on-chain with `SignMessageLib`: it uses the same `SafeMessage` hash as `CompatibilityFallbackHandler`, but only accepts an empty signature for a message that the Safe approved, and rejects any non-empty signature. Off-chain owner signatures are not supported, so that every message a Safe signs goes through a Safe transaction, and is subject to the same checks as any other transaction (for example a transaction guard). `supportsInterface` now also reports EIP-1271 support, and the `getMessageHash`, `getMessageHashForSafe` and `encodeMessageDataForSafe` helpers are moved from `CompatibilityFallbackHandler` into `MinimalFallbackHandler`. `CompatibilityFallbackHandler` now inherits from `MinimalFallbackHandler`: its `isValidSignature` is unchanged and still accepts off-chain owner signatures, and it also reports EIP-1271 support.
 
@@ -44,11 +58,15 @@ Issue: [#714](https://github.com/safe-fndn/safe-smart-account/issues/714)
 
 #### Disable off-chain owner signatures by default in `ExtensibleFallbackHandler`
 
+PR: [#1169](https://github.com/safe-fndn/safe-smart-account/pull/1169)
+
 `ExtensibleFallbackHandler` now only accepts EIP-1271 signatures for messages approved on-chain with `SignMessageLib` (an empty signature) by default, like `MinimalFallbackHandler`. Off-chain owner signatures never go through a Safe transaction, so they bypass any checks the Safe enforces on its transactions (for example a transaction guard). Off-chain owner signatures can be enabled again for specific EIP-712 domains with the new `OwnerSignatureVerifier`: a Safe sets it as the verifier for a domain with `setDomainVerifier(domainSeparator, ownerSignatureVerifier)`, and owner signatures for that domain are then wrapped in the existing `safeSignature(bytes32 domainSeparator, bytes32 typeHash, bytes encodeData, bytes payload)` envelope (prefixed with the `0x5fd7e97d` selector), with the owner signatures as the `payload`. The owners sign the same `SafeMessage` hash as before, so existing signing flows only need to wrap the signatures. Domain verifiers that are already set keep working.
 
 **Breaking change**: `ExtensibleFallbackHandler.isValidSignature` no longer accepts plain owner signatures, even for domains with the `OwnerSignatureVerifier` set; it now reverts with `Signature not supported` for any non-empty signature that is not handled by a domain verifier. Safes that need off-chain owner signatures for every hash can keep using the `ExtensibleFallbackHandler` v1.5.0 or `CompatibilityFallbackHandler`.
 
 #### Deploy with the EIP-7997 deterministic deployment factory
+
+PR: [#1172](https://github.com/safe-fndn/safe-smart-account/pull/1172)
 
 The contracts are now deployed through the [EIP-7997](https://eips.ethereum.org/EIPS/eip-7997) deterministic deployment factory (`0x4e59b44847b379578588920cA78FbF26c0B4956C`) instead of the [Safe Singleton Factory](https://github.com/safe-global/safe-singleton-factory). The Safe Singleton Factory is deployed to each new network with a transaction signed by a secp256k1 key, so whoever controls (or can forge signatures for) that key can deploy different code to the expected addresses. The deployment task refuses to deploy unless the code at the factory address is the runtime code required by EIP-7997. In particular, it doesn't deploy the factory itself on networks where it doesn't exist yet, since its keyless deployment transaction is also signed with secp256k1.
 
@@ -56,9 +74,13 @@ The contracts are now deployed through the [EIP-7997](https://eips.ethereum.org/
 
 #### Add the leanSPHINCS signature verifier
 
+PR: [#1173](https://github.com/safe-fndn/safe-smart-account/pull/1173)
+
 `LeanSphincs` verifies leanSPHINCS signatures, a hash-based (post-quantum) signature scheme. It is vendored verbatim from the official [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository (commit `dbf0510`, `evm/src/LeanSphincs.sol`) to `vendor/lean-sphincs`, under its own license (MIT or Apache-2.0), and compiled with its own compiler settings (Solidity 0.8.39, `viaIR`, optimizer with 1,000,000 runs, `cancun`) to the same bytecode as the official build, so that it has the same `CREATE2` address whether it is deployed from that repository or from this one.
 
 #### Add the leanSPHINCS signer and signer factory
+
+PRs: [#1176](https://github.com/safe-fndn/safe-smart-account/pull/1176), [#1178](https://github.com/safe-fndn/safe-smart-account/pull/1178)
 
 `LeanSphincsSigner` is an EIP-1271 signer for a leanSPHINCS public key, to use as a post-quantum owner of a Safe (a contract signature). It verifies signatures with the leanSPHINCS verifier, of the 32-byte hash followed by a 4-byte suffix (leanSPHINCS signs 36-byte messages). It implements both `isValidSignature(bytes32,bytes)` and the legacy `isValidSignature(bytes,bytes)` (over `keccak256` of the data), so it can also be an owner of Safe v1.3.0 and v1.4.1.
 
@@ -73,25 +95,40 @@ The owner checks in `OwnerManager` are now shared between `setup`, `addOwnerWith
 - `setup` with duplicate consecutive owners (for example `[a, a]`), or with the sentinel as the first owner, now reverts with `GS204` instead of `GS203`.
 - `removeOwner` and `swapOwner` with the Safe itself as the owner to remove now revert with `GS203` instead of `GS205`.
 
+Note that this also applies to a Safe that is its own owner, which was possible for Safes created with v1.2.0 or earlier: such a Safe can no longer remove itself as an owner with `removeOwner`, or replace itself with `swapOwner`. This is unintended. Such a Safe must remove itself as an owner before migrating to Safe v1.6.0.
+
 #### Add `proxyCreationCodehash` to `SafeProxyFactory`
 
 PR: [#1019](https://github.com/safe-fndn/safe-smart-account/pull/1019)
 
 `SafeProxyFactory.proxyCreationCodehash(singleton)` returns the hash of the `SafeProxy` creation code for a singleton, including its constructor argument, which can be used to compute proxy addresses.
 
-#### Fix the revert data length in `CompatibilityFallbackHandler.simulate`
-
-PR: [#1123](https://github.com/safe-fndn/safe-smart-account/pull/1123)
-
-When the simulated call reverts, `simulate` now reverts with exactly the revert data of the call. Previously, the revert data had 32 additional bytes at the end.
-
-#### Changes for contracts that inherit from the Safe contracts
+#### Breaking changes for contracts that inherit from the Safe contracts
 
 **Breaking change**: The following changes break contracts that inherit from the Safe contracts, or that import from their source files:
 
 - Functions that are not called internally are now `external` instead of `public` ([#1160](https://github.com/safe-fndn/safe-smart-account/pull/1160)), so child contracts can no longer call them internally.
 - `Enum.sol` is moved from `contracts/libraries` to `contracts/interfaces`, and `ErrorMessage.sol` from `contracts/libraries` to `contracts/common` ([#1062](https://github.com/safe-fndn/safe-smart-account/pull/1062)).
 - The `FALLBACK_HANDLER_STORAGE_SLOT`, `GUARD_STORAGE_SLOT` and `MODULE_GUARD_STORAGE_SLOT` constants are now file-level constants in `contracts/libraries/SafeStorage.sol` instead of contract constants ([#979](https://github.com/safe-fndn/safe-smart-account/pull/979)), so they must be imported from there.
+- The internal `isContract` helpers of `ModuleManager` and `SafeProxyFactory`, and the internal `codeSize` helper of `SafeToL2Setup`, are replaced by `hasCode` from the new `CodeChecker` base contract (`contracts/common/CodeChecker.sol`) ([#1177](https://github.com/safe-fndn/safe-smart-account/pull/1177)).
+- The Safe contracts, and all contracts that import `contracts/libraries/SafeStorage.sol` (directly or indirectly), now require Solidity 0.7.4 or later, as file-level constants are not supported by earlier versions.
+
+#### Deploy the new contracts
+
+The following new contracts are now deployed with the other contracts:
+
+- `MinimalFallbackHandler`, which replaces `TokenCallbackHandler`.
+- `OwnerSignatureVerifier`, to enable off-chain owner signatures for specific EIP-712 domains in `ExtensibleFallbackHandler`.
+- `LeanSphincs`, the leanSPHINCS signature verifier.
+- `LeanSphincsSignerFactory`, which creates `LeanSphincsSigner` contracts (signers themselves are created per public key with the factory, and are not part of the deployment).
+
+### Bugfixes
+
+#### Fix the revert data length in `CompatibilityFallbackHandler.simulate`
+
+PR: [#1123](https://github.com/safe-fndn/safe-smart-account/pull/1123)
+
+When the simulated call reverts, `simulate` now reverts with exactly the revert data of the call. Previously, the revert data had 32 additional bytes at the end.
 
 # Version 1.5.0
 
