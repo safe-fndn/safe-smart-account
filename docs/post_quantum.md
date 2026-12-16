@@ -14,8 +14,8 @@ We also assume that the attacker can compute the private key from a public key q
 
 - **ECDSA and `eth_sign` owner signatures**: these signatures are verified with the `ecrecover` precompile, so a quantum attacker can forge them for any owner whose public key is known.
 - **Approved hashes** (`v = 1`): a hash is approved by an owner being the caller (`msg.sender`), either of `execTransaction` or of `approveHash`, so an approval is only as secure as the owner that makes the call. An approval by an EOA controlled by a secp256k1 key can be forged.
-- **Off-chain message signatures**: `CompatibilityFallbackHandler`, and `ExtensibleFallbackHandler` with the `OwnerSignatureVerifier`, verify off-chain message signatures with the owners of the Safe, so they are exactly as secure as the owner signatures they accept.
-- **Modules and guards**: a module can execute any transaction without owner signatures, and a guard can block any transaction. A Safe is only as secure as its modules and guards, and any accounts that control them: for example, a quantum attacker can take over a Safe through a module that is controlled by an EOA with a secp256k1 key, or lock it through such a guard.
+- **Off-chain message signatures**: `CompatibilityFallbackHandler`, and `ExtensibleFallbackHandler` with the `OwnerSignatureVerifier`, verify off-chain message signatures with the owners of the Safe, so they are exactly as secure as the owner signatures and approved hashes they accept.
+- **Modules and guards**: a module can execute any transaction without owner signatures, and a guard can block any transaction. A Safe is only as secure as its modules and guards, and any accounts that control them: for example, a quantum attacker can take over a Safe through a module that is controlled by an EOA with a secp256k1 key, or lock it through such a guard. Module transactions don't go through the transaction guard, so a transaction guard (for example, one that requires a post-quantum co-signer) does not restrict them.
 - **The deployment factory**: the contracts are deployed through the [EIP-7997](https://eips.ethereum.org/EIPS/eip-7997) deterministic deployment factory, whose keyless deployment transaction is signed with secp256k1. On networks where the factory is not a predeploy and not yet deployed, a quantum attacker could deploy a different contract at its address. Only use the deployments on networks where the factory is a predeploy or was already deployed (see the [README](../README.md#deterministic-deployment-factory)).
 
 ## Owners and threshold
@@ -45,7 +45,7 @@ leanSPHINCS signs 36-byte messages. A `LeanSphincsSigner` accepts leanSPHINCS si
 The leanSPHINCS signature is encoded as a contract signature (`v = 0`, see [Signatures](signatures.md#contract-signature-eip-1271)), where:
 
 - the signature verifier is the address of the signer, and
-- the signature data is the 5,646-byte leanSPHINCS signature of the Safe transaction hash followed by `MESSAGE_SUFFIX`.
+- the signature data is the 5,646-byte leanSPHINCS signature of the Safe transaction or Safe message hash followed by `MESSAGE_SUFFIX`.
 
 Verifying a leanSPHINCS signature costs about 91,000 gas of execution, in addition to the calldata cost of the 5,646-byte signature, which must be accounted for in `baseGas` and in the gas limit of the transaction. It does not affect `safeTxGas`, which only covers the execution of the Safe transaction itself (see [`safeTxGas`](safe_tx_gas.md)).
 
