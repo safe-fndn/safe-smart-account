@@ -112,6 +112,7 @@ npx hardhat --network <network> etherscan-verify --license LGPL-3.0 --force-lice
 - [Safe developer portal](http://docs.safe.global)
 - [Overview](docs/overview.md)
 - [Signatures](docs/signatures.md)
+- [Post-quantum security](docs/post_quantum.md)
 - [`safeTxGas`](docs/safe_tx_gas.md)
 - [Error codes](docs/error_codes.md)
 - [Coding guidelines](docs/guidelines.md)
