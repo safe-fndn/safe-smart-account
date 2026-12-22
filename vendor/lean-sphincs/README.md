@@ -4,7 +4,7 @@ This directory contains code vendored from [ethereum/lean-sphincs](https://githu
 
 | File                  | Upstream file             | Upstream commit                                                                            |
 | --------------------- | ------------------------- | ------------------------------------------------------------------------------------------ |
-| `src/LeanSphincs.sol` | `evm/src/LeanSphincs.sol` | [`dbf0510`](https://github.com/ethereum/lean-sphincs/tree/dbf0510/evm/src/LeanSphincs.sol) |
+| `src/LeanSphincs.sol` | `evm/src/LeanSphincs.sol` | [`127faea`](https://github.com/ethereum/lean-sphincs/tree/127faea/evm/src/LeanSphincs.sol) |
 
 `src/LeanSphincs.sol` is copied verbatim and must not be modified.
 

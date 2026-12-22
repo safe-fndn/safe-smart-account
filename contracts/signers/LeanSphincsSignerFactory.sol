@@ -20,7 +20,7 @@ contract LeanSphincsSignerFactory is CodeChecker {
      * @param pubkeySeed The first half of the public key, `PK.seed`.
      * @param pubkeyRoot The second half of the public key, `PK.root`.
      */
-    event SignerCreated(address indexed signer, bytes18 pubkeySeed, bytes18 pubkeyRoot);
+    event SignerCreated(address indexed signer, bytes20 pubkeySeed, bytes20 pubkeyRoot);
 
     /**
      * @notice The leanSPHINCS verifier of the signers.
@@ -42,7 +42,7 @@ contract LeanSphincsSignerFactory is CodeChecker {
      * @param pubkeyRoot The second half of the public key, `PK.root`.
      * @return signer The address of the signer.
      */
-    function getSigner(bytes18 pubkeySeed, bytes18 pubkeyRoot) public view returns (address signer) {
+    function getSigner(bytes20 pubkeySeed, bytes20 pubkeyRoot) public view returns (address signer) {
         bytes32 initCodeHash = keccak256(
             abi.encodePacked(type(LeanSphincsSigner).creationCode, abi.encode(VERIFIER, pubkeySeed, pubkeyRoot))
         );
@@ -55,7 +55,7 @@ contract LeanSphincsSignerFactory is CodeChecker {
      * @param pubkeyRoot The second half of the public key, `PK.root`.
      * @return signer The address of the signer.
      */
-    function createSigner(bytes18 pubkeySeed, bytes18 pubkeyRoot) external returns (address signer) {
+    function createSigner(bytes20 pubkeySeed, bytes20 pubkeyRoot) external returns (address signer) {
         signer = getSigner(pubkeySeed, pubkeyRoot);
         if (!hasCode(signer)) {
             new LeanSphincsSigner{salt: bytes32(0)}(VERIFIER, pubkeySeed, pubkeyRoot);

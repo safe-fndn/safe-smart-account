@@ -30,7 +30,7 @@ The ECDSA signature paths remain supported, so that existing Safes keep working 
 
 ### Adding a leanSPHINCS owner
 
-1. Generate a leanSPHINCS key pair off-chain. The public key consists of two 18-byte halves, `PK.seed` and `PK.root`.
+1. Generate a leanSPHINCS key pair off-chain. The public key consists of two 20-byte halves, `PK.seed` and `PK.root`.
 2. Create the signer with `LeanSphincsSignerFactory.createSigner(pubkeySeed, pubkeyRoot)`. Its address can be computed before it is created with `getSigner(pubkeySeed, pubkeyRoot)`.
 3. Add the signer address as an owner of the Safe, for example with `addOwnerWithThreshold` or `swapOwner`.
 
@@ -40,14 +40,14 @@ A signer holds no funds and cannot execute transactions, so it can't approve has
 
 ### Signing
 
-leanSPHINCS signs 36-byte messages. A `LeanSphincsSigner` accepts leanSPHINCS signatures of the 32-byte hash to sign, followed by the 4 bytes of its `MESSAGE_SUFFIX` constant.
+leanSPHINCS signs 40-byte messages. A `LeanSphincsSigner` accepts leanSPHINCS signatures of the 32-byte hash to sign, followed by 8 zero bytes (its `MESSAGE_SUFFIX` constant).
 
 The leanSPHINCS signature is encoded as a contract signature (`v = 0`, see [Signatures](signatures.md#contract-signature-eip-1271)), where:
 
 - the signature verifier is the address of the signer, and
-- the signature data is the 5,646-byte leanSPHINCS signature of the Safe transaction or Safe message hash followed by `MESSAGE_SUFFIX`.
+- the signature data is the 6,772-byte leanSPHINCS signature of the Safe transaction or Safe message hash followed by `MESSAGE_SUFFIX`.
 
-Verifying a leanSPHINCS signature costs about 91,000 gas of execution, in addition to the calldata cost of the 5,646-byte signature, which must be accounted for in `baseGas` and in the gas limit of the transaction. It does not affect `safeTxGas`, which only covers the execution of the Safe transaction itself (see [`safeTxGas`](safe_tx_gas.md)).
+Verifying a leanSPHINCS signature costs about 95,000 gas of execution, in addition to the calldata cost of the 6,772-byte signature, which must be accounted for in `baseGas` and in the gas limit of the transaction. It does not affect `safeTxGas`, which only covers the execution of the Safe transaction itself (see [`safeTxGas`](safe_tx_gas.md)).
 
 ### Message signatures on Safe v1.3.0
 
