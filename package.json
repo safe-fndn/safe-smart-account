@@ -11,7 +11,8 @@
         "dist",
         "src",
         "test",
-        "build"
+        "build",
+        "vendor"
     ],
     "scripts": {
         "build": "hardhat compile",

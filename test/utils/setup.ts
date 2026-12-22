@@ -247,7 +247,7 @@ export const getSignMessageLib = async () => {
 
 export const getLeanSphincs = async () => {
     const LeanSphincsDeployment = await deployments.get("LeanSphincs");
-    const LeanSphincs = await hre.ethers.getContractAt("LeanSphincs", LeanSphincsDeployment.address);
+    const LeanSphincs = await hre.ethers.getContractAt("ILeanSphincs", LeanSphincsDeployment.address);
 
     return LeanSphincs;
 };

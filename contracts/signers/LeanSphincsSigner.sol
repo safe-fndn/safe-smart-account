@@ -24,6 +24,12 @@ contract LeanSphincsSigner is ISignatureValidator {
     bytes8 public constant MESSAGE_SUFFIX = 0;
 
     /**
+     * @dev The length of a leanSPHINCS signature. The verifier reverts for signatures of any other length, so the
+     *      signer rejects them without calling it.
+     */
+    uint256 internal constant SIGNATURE_LENGTH = 6772;
+
+    /**
      * @notice The leanSPHINCS verifier.
      */
     ILeanSphincs public immutable VERIFIER;
@@ -79,6 +85,7 @@ contract LeanSphincsSigner is ISignatureValidator {
      * @dev Returns whether `signature` is a valid leanSPHINCS signature of `hash` followed by {MESSAGE_SUFFIX}.
      */
     function _verify(bytes32 hash, bytes calldata signature) internal view returns (bool) {
-        return VERIFIER.verify(bytes32(PUBKEY_SEED), bytes32(PUBKEY_ROOT), hash, bytes32(MESSAGE_SUFFIX), signature);
+        if (signature.length != SIGNATURE_LENGTH) return false;
+        return VERIFIER.verify(abi.encodePacked(PUBKEY_SEED, PUBKEY_ROOT), abi.encodePacked(hash, MESSAGE_SUFFIX), signature);
     }
 }

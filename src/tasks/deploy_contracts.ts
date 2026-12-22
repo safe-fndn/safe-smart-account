@@ -28,10 +28,8 @@ task("deploy-contracts", "Deploys and verifies Safe Smart Account contracts").se
     await hre.run("deploy");
     await hre.run("local-verify");
     await hre.run("sourcify");
-    // The vendored leanSPHINCS verifier is licensed under `MIT OR Apache-2.0` and not LGPL-3.0 like the rest of the
-    // contracts. Verify it with its own license first, as the following verification of all contracts forces the
-    // LGPL-3.0 license and skips contracts that are already verified.
-    await hre.run("etherscan-verify", { contractName: "LeanSphincs", forceLicense: true, license: "MIT" });
+    // The leanSPHINCS verifier is deployed from vendored bytecode without source, so it is not verified: Sourcify and
+    // Etherscan verification skip deployments without metadata.
     await hre.run("etherscan-verify", { forceLicense: true, license: "LGPL-3.0" });
 });
 

@@ -26,7 +26,7 @@ The ECDSA signature paths remain supported, so that existing Safes keep working 
 
 ## leanSPHINCS owners
 
-[leanSPHINCS](https://github.com/ethereum/lean-sphincs) is a hash-based (post-quantum) signature scheme. The `LeanSphincs` verifier is vendored from the official repository (see [`vendor/lean-sphincs`](../vendor/lean-sphincs/README.md)), and `LeanSphincsSigner` is an EIP-1271 signer for a leanSPHINCS public key that can be added as an owner of a Safe v1.3.0 or later.
+[leanSPHINCS](https://github.com/ethereum/lean-sphincs) is a hash-based (post-quantum) signature scheme. The `LeanSphincs` verifier is deployed from the bytecode of the official repository (see [`vendor/lean-sphincs`](../vendor/lean-sphincs/README.md)), and `LeanSphincsSigner` is an EIP-1271 signer for a leanSPHINCS public key that can be added as an owner of a Safe v1.3.0 or later.
 
 ### Adding a leanSPHINCS owner
 
@@ -47,7 +47,7 @@ The leanSPHINCS signature is encoded as a contract signature (`v = 0`, see [Sign
 - the signature verifier is the address of the signer, and
 - the signature data is the 6,772-byte leanSPHINCS signature of the Safe transaction or Safe message hash followed by `MESSAGE_SUFFIX`.
 
-Verifying a leanSPHINCS signature costs about 95,000 gas of execution, in addition to the calldata cost of the 6,772-byte signature, which must be accounted for in `baseGas` and in the gas limit of the transaction. It does not affect `safeTxGas`, which only covers the execution of the Safe transaction itself (see [`safeTxGas`](safe_tx_gas.md)).
+Verifying a leanSPHINCS signature costs about 87,000 gas of execution, in addition to the calldata cost of the 6,772-byte signature, which must be accounted for in `baseGas` and in the gas limit of the transaction. It does not affect `safeTxGas`, which only covers the execution of the Safe transaction itself (see [`safeTxGas`](safe_tx_gas.md)).
 
 ### Message signatures on Safe v1.3.0
 

@@ -18,11 +18,7 @@ describe("LeanSphincsSigner", () => {
         const key = await leanSphincsKey(hre.ethers.id("LeanSphincsSigner key"));
         const otherKey = await leanSphincsKey(hre.ethers.id("LeanSphincsSigner other key"));
         const LeanSphincsSigner = await hre.ethers.getContractFactory("LeanSphincsSigner");
-        const signer = await LeanSphincsSigner.deploy(
-            await verifier.getAddress(),
-            hre.ethers.dataSlice(key.P, 0, 20),
-            hre.ethers.dataSlice(key.root, 0, 20),
-        );
+        const signer = await LeanSphincsSigner.deploy(await verifier.getAddress(), key.pubkeySeed, key.pubkeyRoot);
         return {
             verifier,
             key,
@@ -37,8 +33,8 @@ describe("LeanSphincsSigner", () => {
     it("has the verifier, the public key and the message suffix", async () => {
         const { verifier, key, signer } = await setupTests();
         expect(await signer.VERIFIER()).to.eq(await verifier.getAddress());
-        expect(await signer.PUBKEY_SEED()).to.eq(hre.ethers.dataSlice(key.P, 0, 20));
-        expect(await signer.PUBKEY_ROOT()).to.eq(hre.ethers.dataSlice(key.root, 0, 20));
+        expect(await signer.PUBKEY_SEED()).to.eq(key.pubkeySeed);
+        expect(await signer.PUBKEY_ROOT()).to.eq(key.pubkeyRoot);
         expect(await signer.MESSAGE_SUFFIX()).to.eq(MESSAGE_SUFFIX);
     });
 
@@ -73,7 +69,24 @@ describe("LeanSphincsSigner", () => {
             const { key, signer } = await setupTests();
             const signature = await leanSphincsSign(key, hash);
             expect(await signer["isValidSignature(bytes32,bytes)"](hash, hre.ethers.dataSlice(signature, 1))).to.eq("0x00000000");
+            expect(await signer["isValidSignature(bytes32,bytes)"](hash, hre.ethers.concat([signature, "0x00"]))).to.eq("0x00000000");
             expect(await signer["isValidSignature(bytes32,bytes)"](hash, "0x")).to.eq("0x00000000");
+        });
+
+        it("accepts a signature in calldata that is not canonically encoded", async () => {
+            // The verifier only accepts the canonical ABI encoding of its arguments, so the signer must encode the
+            // call to the verifier itself, and not depend on the encoding of its own calldata.
+            const { key, signer } = await setupTests();
+            const signature = await leanSphincsSign(key, hash);
+            const data = signer.interface.encodeFunctionData("isValidSignature(bytes32,bytes)", [hash, signature]);
+            const padding = 32 - (hre.ethers.dataLength(signature) % 32);
+            const dirtyData = hre.ethers.concat([
+                hre.ethers.dataSlice(data, 0, hre.ethers.dataLength(data) - padding),
+                new Uint8Array(padding).fill(0xff),
+                "0xdeadbeef",
+            ]);
+            const result = await hre.ethers.provider.call({ to: await signer.getAddress(), data: dirtyData });
+            expect(signer.interface.decodeFunctionResult("isValidSignature(bytes32,bytes)", result)[0]).to.eq(EIP1271_MAGIC_VALUE);
         });
     });
 
