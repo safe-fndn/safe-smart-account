@@ -6,7 +6,16 @@ task("local-verify", "Verifies that the local deployment files correspond to the
     const deployedContracts = await hre.deployments.all();
     for (const contract of Object.keys(deployedContracts)) {
         const deployment = await hre.deployments.get(contract);
-        const meta = JSON.parse(deployment.metadata!);
+        if (!deployment.metadata) {
+            // Contracts deployed from bytecode without source (the leanSPHINCS verifier) are verified by running their
+            // init code and comparing the resulting runtime code with the on chain code.
+            const localCode = await hre.ethers.provider.call({ data: deployment.bytecode });
+            const onChainCode = await hre.ethers.provider.getCode(deployment.address);
+            const verifySuccess = localCode === onChainCode ? "SUCCESS" : "FAILURE";
+            console.log(`Verification status for ${contract}: ${verifySuccess}`);
+            continue;
+        }
+        const meta = JSON.parse(deployment.metadata);
         const solcjs = await loadSolc(meta.compiler.version);
         delete meta.compiler;
         delete meta.output;

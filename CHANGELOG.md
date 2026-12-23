@@ -10,7 +10,7 @@ Solidity compiler: [0.7.6](https://github.com/ethereum/solidity/releases/tag/v0.
 
 Solidity optimizer: `disabled`
 
-The vendored `LeanSphincs` verifier is compiled with its own compiler settings, which match the settings of the upstream [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository (`evm/foundry.toml`), so that it has the same bytecode as the official build: Solidity [0.8.39](https://github.com/ethereum/solidity/releases/tag/v0.8.39), `viaIR`, optimizer with 1,000,000 runs, EVM version `cancun`.
+The `LeanSphincs` verifier is not compiled: it is deployed from the init code vendored from the upstream [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository, which is written in assembly.
 
 ## Changes
 
@@ -76,7 +76,7 @@ The contracts are now deployed through the [EIP-7997](https://eips.ethereum.org/
 
 PR: [#1173](https://github.com/safe-fndn/safe-smart-account/pull/1173)
 
-`LeanSphincs` verifies leanSPHINCS signatures, a hash-based (post-quantum) signature scheme. It is vendored verbatim from the official [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository (commit `127faea`, `evm/src/LeanSphincs.sol`) to `vendor/lean-sphincs`, under its own license (MIT or Apache-2.0), and compiled with its own compiler settings (Solidity 0.8.39, `viaIR`, optimizer with 1,000,000 runs, `cancun`) to the same bytecode as the official build, so that it has the same `CREATE2` address whether it is deployed from that repository or from this one.
+`LeanSphincs` verifies leanSPHINCS signatures, a hash-based (post-quantum) signature scheme. The official verifier of the [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository is written in assembly: its init code (commit `c0a5af0`, `evm/bytecode/leansphincs_initcode.hex`) is vendored verbatim to `vendor/lean-sphincs`, under its own license (MIT or Apache-2.0), without the source, and deployed with the `ILeanSphincs` interface (`verify(bytes pk, bytes message, bytes sig)`). As there is no source, it is not verified on Etherscan or Sourcify. Its runtime code uses `PUSH0`, so it requires the Shanghai hard fork.
 
 #### Add the leanSPHINCS signer and signer factory
 

@@ -27,7 +27,7 @@ describe("Safe with post-quantum owners", () => {
         const signerFactory = await getLeanSphincsSignerFactory();
         const pqOwner = async (seed: string) => {
             const key = await leanSphincsKey(hre.ethers.id(seed));
-            const pubkey = [hre.ethers.dataSlice(key.P, 0, 20), hre.ethers.dataSlice(key.root, 0, 20)] as const;
+            const pubkey = [key.pubkeySeed, key.pubkeyRoot] as const;
             await signerFactory.createSigner(...pubkey);
             const signer = await hre.ethers.getContractAt("LeanSphincsSigner", await signerFactory.getSigner(...pubkey));
             const suffix = await signer.MESSAGE_SUFFIX();
