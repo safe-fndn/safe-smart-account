@@ -76,7 +76,7 @@ The contracts are now deployed through the [EIP-7997](https://eips.ethereum.org/
 
 PR: [#1173](https://github.com/safe-fndn/safe-smart-account/pull/1173)
 
-`LeanSphincs` verifies leanSPHINCS signatures, a hash-based (post-quantum) signature scheme. The official verifier of the [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository is written in assembly: its init code (commit `c0a5af0`, `evm/bytecode/leansphincs_initcode.hex`) is vendored verbatim to `vendor/lean-sphincs`, under its own license (MIT or Apache-2.0), without the source, and deployed with the `ILeanSphincs` interface (`verify(bytes pk, bytes message, bytes sig)`). As there is no source, it is not verified on Etherscan or Sourcify. Its runtime code uses `PUSH0`, so it requires the Shanghai hard fork.
+`LeanSphincs` verifies leanSPHINCS signatures, a hash-based (post-quantum) signature scheme. The official verifier of the [lean-sphincs](https://github.com/ethereum/lean-sphincs) repository is written in assembly: its init code (`v0.2`, commit `395169f`, `evm/bytecode/leansphincs_initcode.hex`) is vendored verbatim to `vendor/lean-sphincs`, under its own license (MIT or Apache-2.0), without the source, and deployed with the `ILeanSphincs` interface (`verify(bytes pk, bytes message, bytes sig)`). As there is no source, it is not verified on Etherscan or Sourcify. Its runtime code uses `PUSH0`, so it requires the Shanghai hard fork.
 
 #### Add the leanSPHINCS signer and signer factory
 
