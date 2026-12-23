@@ -1,6 +1,6 @@
 import { expect } from "chai";
 import hre from "hardhat";
-import { getAbi, getLeanSphincs, getSafe } from "../utils/setup";
+import { getAbi, getLeanSphincs, getLeanSphincsSigner, getLeanSphincsSignerFactory, getSafe } from "../utils/setup";
 import { leanSphincsKey, LeanSphincsKey } from "../utils/leanSphincs";
 import { buildContractSignature, buildSafeTransaction, calculateSafeTransactionHash, executeTx, signHash } from "../../src/utils/execution";
 import { Safe } from "../../typechain-types";
@@ -15,12 +15,15 @@ describe("LeanSphincsSigner", () => {
     const setupTests = hre.deployments.createFixture(async ({ deployments }) => {
         await deployments.fixture();
         const verifier = await getLeanSphincs();
+        const singleton = await getLeanSphincsSigner();
+        const factory = await getLeanSphincsSignerFactory();
         const key = await leanSphincsKey(hre.ethers.id("LeanSphincsSigner key"));
         const otherKey = await leanSphincsKey(hre.ethers.id("LeanSphincsSigner other key"));
-        const LeanSphincsSigner = await hre.ethers.getContractFactory("LeanSphincsSigner");
-        const signer = await LeanSphincsSigner.deploy(await verifier.getAddress(), key.pubkeySeed, key.pubkeyRoot);
+        await factory.createSigner(key.pubkeySeed, key.pubkeyRoot);
+        const signer = await hre.ethers.getContractAt("LeanSphincsSigner", await factory.getSigner(key.pubkeySeed, key.pubkeyRoot));
         return {
             verifier,
+            singleton,
             key,
             otherKey,
             signer,
@@ -36,6 +39,24 @@ describe("LeanSphincsSigner", () => {
         expect(await signer.PUBKEY_SEED()).to.eq(key.pubkeySeed);
         expect(await signer.PUBKEY_ROOT()).to.eq(key.pubkeyRoot);
         expect(await signer.MESSAGE_SUFFIX()).to.eq(MESSAGE_SUFFIX);
+    });
+
+    it("rejects ETH transfers", async () => {
+        const {
+            signer,
+            signers: [user1],
+        } = await setupTests();
+        await expect(user1.sendTransaction({ to: await signer.getAddress(), value: 1 })).to.be.reverted;
+    });
+
+    it("reverts when public-key methods are called directly on the singleton", async () => {
+        const { verifier, singleton } = await setupTests();
+        expect(await singleton.VERIFIER()).to.eq(await verifier.getAddress());
+        expect(await singleton.MESSAGE_SUFFIX()).to.eq(MESSAGE_SUFFIX);
+        await expect(singleton.PUBKEY_SEED()).to.be.revertedWith("Invalid signer proxy");
+        await expect(singleton.PUBKEY_ROOT()).to.be.revertedWith("Invalid signer proxy");
+        await expect(singleton["isValidSignature(bytes32,bytes)"](hre.ethers.ZeroHash, "0x")).to.be.revertedWith("Invalid signer proxy");
+        await expect(singleton["isValidSignature(bytes,bytes)"]("0x", "0x")).to.be.revertedWith("Invalid signer proxy");
     });
 
     describe("isValidSignature(bytes32,bytes)", () => {

@@ -18,9 +18,16 @@ const deploy: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
         deterministicDeployment: true,
     });
 
-    await hre.deployments.deploy("LeanSphincsSignerFactory", {
+    const signerSingleton = await hre.deployments.deploy("LeanSphincsSigner", {
         from: deployerAccount,
         args: [verifier.address],
+        log: true,
+        deterministicDeployment: true,
+    });
+
+    await hre.deployments.deploy("LeanSphincsSignerFactory", {
+        from: deployerAccount,
+        args: [signerSingleton.address],
         log: true,
         deterministicDeployment: true,
     });

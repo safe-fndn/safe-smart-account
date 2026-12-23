@@ -47,7 +47,7 @@ The leanSPHINCS signature is encoded as a contract signature (`v = 0`, see [Sign
 - the signature verifier is the address of the signer, and
 - the signature data is the 6,772-byte leanSPHINCS signature of the Safe transaction or Safe message hash followed by `MESSAGE_SUFFIX`.
 
-Verifying a leanSPHINCS signature costs about 87,000 gas of execution, in addition to the calldata cost of the 6,772-byte signature, which must be accounted for in `baseGas` and in the gas limit of the transaction. It does not affect `safeTxGas`, which only covers the execution of the Safe transaction itself (see [`safeTxGas`](safe_tx_gas.md)).
+Verifying a leanSPHINCS signature costs about 91,000 gas of execution, in addition to the calldata cost of the 6,772-byte signature, which must be accounted for in `baseGas` and in the gas limit of the transaction. It does not affect `safeTxGas`, which only covers the execution of the Safe transaction itself (see [`safeTxGas`](safe_tx_gas.md)).
 
 ### Message signatures on Safe v1.3.0
 

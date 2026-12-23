@@ -86,7 +86,7 @@ PRs: [#1176](https://github.com/safe-fndn/safe-smart-account/pull/1176), [#1178]
 
 Note that leanSPHINCS signers are contract owners: unlike for ECDSA owners, the v1.3.0 `CompatibilityFallbackHandler` does not include the Safe's domain separator in the data that contract owners sign for EIP-1271 message signatures. A message signature from a leanSPHINCS signer can therefore be reused for any other Safe that uses this fallback handler, on any chain, where the signer meets the threshold. To ensure that message signatures are bound to the Safe, use Safe v1.4.1 or newer, or the v1.4.1 `CompatibilityFallbackHandler` on Safe v1.3.0, when using a leanSPHINCS signer as an owner. Transaction signatures are not affected.
 
-`LeanSphincsSignerFactory` deploys signers with `CREATE2`, so that each public key has exactly one signer address, which can be computed before it is deployed (`getSigner`). Only use signers created by the factory as Safe owners: a public key behind two different signer contracts would count as two owners towards the threshold.
+`LeanSphincsSignerFactory` deploys signers as 85-byte minimal proxies (a 45-byte EIP-1167 proxy delegating to the `LeanSphincsSigner` singleton followed by the 40-byte public key) with `CREATE2`, so that each public key has exactly one signer address, which can be computed before it is deployed (`getSigner`). Only use signers created by the factory as Safe owners: a public key behind two different signer contracts would count as two owners towards the threshold.
 
 #### Change owner management error codes
 
@@ -120,7 +120,8 @@ The following new contracts are now deployed with the other contracts:
 - `MinimalFallbackHandler`, which replaces `TokenCallbackHandler`.
 - `OwnerSignatureVerifier`, to enable off-chain owner signatures for specific EIP-712 domains in `ExtensibleFallbackHandler`.
 - `LeanSphincs`, the leanSPHINCS signature verifier.
-- `LeanSphincsSignerFactory`, which creates `LeanSphincsSigner` contracts (signers themselves are created per public key with the factory, and are not part of the deployment).
+- `LeanSphincsSigner`, the leanSPHINCS signer singleton implementation.
+- `LeanSphincsSignerFactory`, which creates minimal proxy `LeanSphincsSigner` contracts (signers themselves are created per public key with the factory, and are not part of the deployment).
 
 ### Bugfixes
 

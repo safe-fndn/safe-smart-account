@@ -6,9 +6,14 @@ import {ISignatureValidator} from "../interfaces/ISignatureValidator.sol";
 
 /**
  * @title leanSPHINCS Signer
- * @notice An EIP-1271 signer for a leanSPHINCS public key, to use as a post-quantum owner of a Safe (a contract
- *         signature, `v = 0`).
- * @dev leanSPHINCS signs 40-byte messages: the signer accepts signatures of the 32-byte hash followed by
+ * @notice An EIP-1271 signer singleton for a leanSPHINCS public key, to use as a post-quantum owner of a Safe (a
+ *         contract signature, `v = 0`).
+ * @dev Deployed once as a singleton implementation and invoked via `DELEGATECALL` from 85-byte minimal proxies
+ *      created by {LeanSphincsSignerFactory}: a 45-byte EIP-1167 proxy followed by the 40-byte public key
+ *      (`PK.seed || PK.root`). Storing the public key in the proxy's trailing runtime bytecode avoids both deploying
+ *      the full verifier wrapper per owner and writing storage slots.
+ *
+ *      leanSPHINCS signs 40-byte messages: the signer accepts signatures of the 32-byte hash followed by
  *      {MESSAGE_SUFFIX}. It holds no funds and has no other functionality.
  */
 contract LeanSphincsSigner is ISignatureValidator {
@@ -30,29 +35,48 @@ contract LeanSphincsSigner is ISignatureValidator {
     uint256 internal constant SIGNATURE_LENGTH = 6772;
 
     /**
+     * @dev Byte offset of the 40-byte public key (`PK.seed || PK.root`) in the 85-byte minimal proxy's runtime code
+     *      (immediately after the 45-byte EIP-1167 proxy).
+     */
+    uint256 internal constant PUBKEY_OFFSET = 45;
+
+    /**
+     * @dev Byte length of the leanSPHINCS public key (`PK.seed` 20 bytes + `PK.root` 20 bytes).
+     */
+    uint256 internal constant PUBKEY_LENGTH = 40;
+
+    /**
+     * @dev Expected runtime code size of a signer minimal proxy (45-byte EIP-1167 proxy + 40-byte public key).
+     *      Checking this rejects direct calls to the singleton and malformed proxies.
+     */
+    uint256 internal constant PROXY_CODE_SIZE = PUBKEY_OFFSET + PUBKEY_LENGTH;
+
+    /**
      * @notice The leanSPHINCS verifier.
      */
     ILeanSphincs public immutable VERIFIER;
 
     /**
-     * @notice The first half of the public key, `PK.seed`.
-     */
-    bytes20 public immutable PUBKEY_SEED;
-
-    /**
-     * @notice The second half of the public key, `PK.root`.
-     */
-    bytes20 public immutable PUBKEY_ROOT;
-
-    /**
      * @param verifier The leanSPHINCS verifier.
-     * @param pubkeySeed The first half of the public key, `PK.seed`.
-     * @param pubkeyRoot The second half of the public key, `PK.root`.
      */
-    constructor(ILeanSphincs verifier, bytes20 pubkeySeed, bytes20 pubkeyRoot) {
+    constructor(ILeanSphincs verifier) {
         VERIFIER = verifier;
-        PUBKEY_SEED = pubkeySeed;
-        PUBKEY_ROOT = pubkeyRoot;
+    }
+
+    /**
+     * @notice Returns the first half of the public key, `PK.seed`.
+     */
+    /* solhint-disable-next-line func-name-mixedcase */
+    function PUBKEY_SEED() external view returns (bytes20) {
+        return _publicKeyPart(PUBKEY_OFFSET);
+    }
+
+    /**
+     * @notice Returns the second half of the public key, `PK.root`.
+     */
+    /* solhint-disable-next-line func-name-mixedcase */
+    function PUBKEY_ROOT() external view returns (bytes20) {
+        return _publicKeyPart(PUBKEY_OFFSET + 20);
     }
 
     /**
@@ -85,7 +109,49 @@ contract LeanSphincsSigner is ISignatureValidator {
      * @dev Returns whether `signature` is a valid leanSPHINCS signature of `hash` followed by {MESSAGE_SUFFIX}.
      */
     function _verify(bytes32 hash, bytes calldata signature) internal view returns (bool) {
+        bytes memory pubkey = _publicKey();
         if (signature.length != SIGNATURE_LENGTH) return false;
-        return VERIFIER.verify(abi.encodePacked(PUBKEY_SEED, PUBKEY_ROOT), abi.encodePacked(hash, MESSAGE_SUFFIX), signature);
+        return VERIFIER.verify(pubkey, abi.encodePacked(hash, MESSAGE_SUFFIX), signature);
+    }
+
+    /**
+     * @dev Reads the 40-byte public key (`PK.seed || PK.root`) from the proxy's trailing runtime bytecode.
+     */
+    function _publicKey() internal view returns (bytes memory pubkey) {
+        uint256 codeSize;
+        /* solhint-disable no-inline-assembly */
+        /// @solidity memory-safe-assembly
+        assembly {
+            codeSize := extcodesize(address())
+        }
+        require(codeSize == PROXY_CODE_SIZE, "Invalid signer proxy");
+        pubkey = new bytes(PUBKEY_LENGTH);
+        /// @solidity memory-safe-assembly
+        assembly {
+            // Zero the second word so bytes 40..63 are guaranteed clean padding before ABI encoding.
+            mstore(add(pubkey, 0x40), 0)
+            extcodecopy(address(), add(pubkey, 0x20), PUBKEY_OFFSET, PUBKEY_LENGTH)
+        }
+        /* solhint-enable no-inline-assembly */
+    }
+
+    /**
+     * @dev Reads a 20-byte half of the public key from the proxy's trailing runtime bytecode at `offset`.
+     */
+    function _publicKeyPart(uint256 offset) internal view returns (bytes20 part) {
+        uint256 codeSize;
+        /* solhint-disable no-inline-assembly */
+        /// @solidity memory-safe-assembly
+        assembly {
+            codeSize := extcodesize(address())
+        }
+        require(codeSize == PROXY_CODE_SIZE, "Invalid signer proxy");
+        /// @solidity memory-safe-assembly
+        assembly {
+            mstore(0x00, 0)
+            extcodecopy(address(), 0x00, offset, 20)
+            part := mload(0x00)
+        }
+        /* solhint-enable no-inline-assembly */
     }
 }
