@@ -8,7 +8,8 @@ import { leanSphincsKey } from "../utils/leanSphincs";
 
 // The `keccak256` of the init code (`evm/bytecode/leansphincs_initcode.hex`) and of the runtime code
 // (`evm/bytecode/leansphincs.hex`, `LeanSphincs.RUNTIME_CODEHASH`) of <https://github.com/ethereum/lean-sphincs> at
-// `c0a5af0`, so that `CREATE2` deployments of the vendored init code have the same address as of the official one.
+// `v0.2` (`395169f`), so that `CREATE2` deployments of the vendored init code have the same address as of the official
+// one.
 const OFFICIAL_INIT_CODE_HASH = "0x9fcb03c933fd8ac29bfe772c8a364251a62022f2e58598d7fc67d029854a058c";
 const OFFICIAL_RUNTIME_CODE_HASH = "0x7f4f01064748f915da5d2761162d0899c90e50e4071630be24cde7e2200375ba";
 

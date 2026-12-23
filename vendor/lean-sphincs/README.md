@@ -2,9 +2,9 @@
 
 This directory contains code vendored from [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs). It is **not** part of the Safe Smart Account code base and is **not** covered by its LGPL-3.0 license: it is licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option, as in the upstream repository.
 
-| File                       | Upstream file                           | Upstream commit                                                                                          |
-| -------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `leansphincs_initcode.hex` | `evm/bytecode/leansphincs_initcode.hex` | [`c0a5af0`](https://github.com/ethereum/lean-sphincs/tree/c0a5af0/evm/bytecode/leansphincs_initcode.hex) |
+| File                       | Upstream file                           | Upstream version                                                                                                  |
+| -------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `leansphincs_initcode.hex` | `evm/bytecode/leansphincs_initcode.hex` | [`v0.2` (`395169f`)](https://github.com/ethereum/lean-sphincs/tree/395169f/evm/bytecode/leansphincs_initcode.hex) |
 
 `leansphincs_initcode.hex` is copied verbatim and must not be modified.
 
