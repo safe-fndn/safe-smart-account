@@ -27,7 +27,7 @@ describe("LeanSphincs", () => {
     };
 
     it("is deployed from the same init code as the official repository", async () => {
-        const initCode = readFileSync(path.join(hre.config.paths.root, "vendor", "lean-sphincs", "LeanSphincs.hex"), "utf8");
+        const initCode = readFileSync(path.join(hre.config.paths.root, "vendor", "lean-sphincs", "leansphincs_initcode.hex"), "utf8");
         expect(hre.ethers.keccak256(`0x${initCode}`)).to.eq(OFFICIAL_INIT_CODE_HASH);
         const { verifier } = await setupTests();
         expect(hre.ethers.keccak256(await hre.ethers.provider.getCode(await verifier.getAddress()))).to.eq(OFFICIAL_RUNTIME_CODE_HASH);

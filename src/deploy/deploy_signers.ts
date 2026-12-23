@@ -9,7 +9,7 @@ const deploy: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
     // The leanSPHINCS verifier is written in assembly and vendored as init code, without source (see
     // `vendor/lean-sphincs/README.md`). It is deployed from that init code, with the `ILeanSphincs` ABI.
     const { abi } = await hre.artifacts.readArtifact("ILeanSphincs");
-    const bytecode = `0x${readFileSync(path.join(hre.config.paths.root, "vendor", "lean-sphincs", "LeanSphincs.hex"), "utf8").trim()}`;
+    const bytecode = `0x${readFileSync(path.join(hre.config.paths.root, "vendor", "lean-sphincs", "leansphincs_initcode.hex"), "utf8").trim()}`;
     const verifier = await hre.deployments.deploy("LeanSphincs", {
         contract: { abi, bytecode },
         from: deployerAccount,
