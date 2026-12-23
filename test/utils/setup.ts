@@ -252,6 +252,13 @@ export const getLeanSphincs = async () => {
     return LeanSphincs;
 };
 
+export const getLeanSphincsSigner = async () => {
+    const LeanSphincsSignerDeployment = await deployments.get("LeanSphincsSigner");
+    const LeanSphincsSigner = await hre.ethers.getContractAt("LeanSphincsSigner", LeanSphincsSignerDeployment.address);
+
+    return LeanSphincsSigner;
+};
+
 export const getLeanSphincsSignerFactory = async () => {
     const LeanSphincsSignerFactoryDeployment = await deployments.get("LeanSphincsSignerFactory");
     const LeanSphincsSignerFactory = await hre.ethers.getContractAt("LeanSphincsSignerFactory", LeanSphincsSignerFactoryDeployment.address);
