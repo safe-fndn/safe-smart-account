@@ -59,7 +59,7 @@
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@kevaundray/lean-pq": "0.24.0",
-        "@nomicfoundation/hardhat-toolbox": "^6.1.2",
+        "@nomicfoundation/hardhat-toolbox": "^7.0.0",
         "@openzeppelin/contracts": "^3.4.2",
         "@safe-global/mock-contract": "^4.1.0",
         "@types/chai": "^4.3.20",
