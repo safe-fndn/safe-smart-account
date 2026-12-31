@@ -59,7 +59,7 @@
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@kevaundray/lean-pq": "0.24.0",
-        "@nomicfoundation/hardhat-toolbox": "^6.1.2",
+        "@nomicfoundation/hardhat-toolbox": "^7.0.0",
         "@openzeppelin/contracts": "^3.4.2",
         "@safe-global/mock-contract": "^4.1.0",
         "@types/chai": "^4.3.20",
@@ -74,7 +74,7 @@
         "eslint-config-prettier": "^10.1.8",
         "eslint-plugin-no-only-tests": "^3.4.0",
         "eslint-plugin-prettier": "^5.5.7",
-        "hardhat": "^2.30.0",
+        "hardhat": "^3.25.0",
         "hardhat-deploy": "^1.0.4",
         "husky": "^9.1.7",
         "prettier": "^3.10.1",
